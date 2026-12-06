@@ -2,6 +2,20 @@
 
 [Documentation](index.md) · [Русский](../ru/storage-catalog.md) · [Contract](storage-contract.md)
 
+## Active source export
+
+The export button, menus, command palette and `Ctrl+Shift+E` share a captured context. Managed projects open the model-format picker; standalone FCP1 folders open full/share CADPACK review. A folder never falls back to `export_step`, `export_mesh` or managed permission IPC merely because its project ID matches. Read-only folders can export CADPACK without acquiring a writer lease or changing the source.
+
+`useProjectExportIntent` retains the original opening, backend and saved revision in memory. Closing, reopening or switching sources, including equal-ID sources, closes the dialog and invalidates the old action. Metadata may refresh within an opening, but folder export retains its original `expectedCommitId`: the host checks a newer publication rather than silently selecting it. `scopedPermission` rechecks the source before granting permission and after awaiting IPC; stale requests are denied without executing export.
+
+The project-header control and global export reuse `ExportProjectBundleDialog`, including existing redaction review and RU/EN text. Confirmation calls `exportFolderBundle` and the real `export_folder_project_bundle` with the original source and commit IDs. The backend validates the snapshot, included revision dependencies and destination before publication. This UI correction preserves sealed-source, CAS, project-data and SQL-migration rules.
+
+Managed export rechecks the opening after asynchronous geometry generation and file selection. Read-only export does not attempt to write export-history metadata after saving a file. A writable history failure reports that the file was saved but history could not be updated; it does not claim that the file was rolled back or attach a late result to another opening.
+
+The regression was reproduced before the fix: the folder shortcut opened managed export even with another managed project sharing its ID. `storage-folder-workspace.spec.ts` checks correct routing and zero managed IPC in all four language/theme combinations. `useProjectExportIntent` and `scopedPermission` unit tests cover close/reopen, source changes during permission awaits and retention of the original commit. Browser IPC mocks establish UI routing; genuine host and physical-media verification are separate evidence.
+
+## Managed catalog projection
+
 `project_repository::catalog` is a backend API for enumerating saved managed
 projects without recovery or write access. IPC `list_projects` returns CatalogReport and `read_project_snapshot` reads one project without recovery. Dashboard consumes the full report, including unavailable cards; workspace/model-apply/events use pure target reads.
 

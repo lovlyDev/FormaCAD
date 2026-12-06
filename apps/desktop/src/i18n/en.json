@@ -1764,5 +1764,6 @@
   "The project was saved. Open the selected folder to continue.": "The project was saved. Open the selected folder to continue.",
   "The save result is uncertain. Open the selected folder to check it.": "The save result is uncertain. Open the selected folder to check it.",
   "PROJECT_SOURCE_WRITE_NOT_AUTHORIZED": "This source has not been opened for editing.",
-  "IGES exchange currently supports managed projects only.": "IGES exchange currently supports managed projects only."
+  "IGES exchange currently supports managed projects only.": "IGES exchange currently supports managed projects only.",
+  "The export file was saved, but export history could not be updated.": "The export file was saved, but export history could not be updated."
 }

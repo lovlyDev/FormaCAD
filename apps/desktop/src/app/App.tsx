@@ -65,6 +65,9 @@ import { useFolderWriteAvailability } from "../features/project-sources/useFolde
 import { FolderWriteNotice } from "../features/project-sources/FolderWriteNotice";
 import { ExportProjectBundleControl } from "../features/project-bundle/ExportProjectBundleControl";
 import { exportFolderBundle } from "../features/project-bundle/folderBundle";
+import { ExportProjectBundleDialog } from "../features/project-bundle/ExportProjectBundleDialog";
+import { useProjectExportIntent } from "../features/project-sources/useProjectExportIntent";
+import { decideScopedPermission, recheckPendingPermission, type ScopedPermissionAction } from "../features/project-sources/scopedPermission";
 import { useFolderCopy } from "../features/project-sources/useFolderCopy";
 import { recentFoldersKey } from "../features/project-sources/recentFoldersApi";
 import { isSourceCurrent } from "../features/project-sources/sourceBinding";
@@ -107,7 +110,6 @@ import {
   plan,
   readProjectFile,
   requestNativePermission,
-  resolveNativePermission,
   saveMesh,
   saveProject,
 } from "../lib/api";
@@ -198,6 +200,10 @@ export default function App() {
   const [modal, setModal] = useState<
     "new" | "settings" | "export" | "palette" | "parameters" | "torus" | "datum" | "faceExtrusion" | "edgeBlend" | "shell" | "pattern" | "duplicateBody" | "boolean" | "split" | "thicken" | "mirrorFeatures" | "offsetProfile" | "igesImport" | "igesReport" | null
   >(null);
+  const exportIntent = useProjectExportIntent(
+    () => setModal("export"),
+    () => setModal(current => current === "export" ? null : current),
+  );
   const [torusTarget, setTorusTarget] = useState<{ id: string; revision: string | null } | null>(null);
   const [datumTarget, setDatumTarget] = useState<{ id: string; revision: string | null; kind: DatumKind; sources: DatumSourceOption[] } | null>(null);
   const [faceExtrusion, setFaceExtrusion] = useState<{ projectId: string; selection: FaceSelection; initialMm?: number } | null>(null);
@@ -524,7 +530,7 @@ export default function App() {
             .catch((e) => {if(action.isCurrent())setError(errorText(e));});}
       } else if (e.code === "KeyE" && e.shiftKey) {
         e.preventDefault();
-        setModal("export");
+        exportIntent.open();
       }
     };
     window.addEventListener("keydown", f);
@@ -559,22 +565,28 @@ export default function App() {
     description: string,
     detail: string,
     run: () => Promise<void>,
-    action = "modify_project",
+    action: ScopedPermissionAction = "modify_project",
     targetProjectId = project?.id,
     review?: CandidateReviewData,
     cancelled?: () => void,
   ) {
     const capturedReview=review?{...review,sourceBinding:review.sourceBinding===undefined?useWorkspace.getState().sourceBinding:review.sourceBinding}:undefined;
+    const actionName = typeof action === "string" ? action : action.name;
+    const assertCurrent = typeof action === "string" ? undefined : action.assertCurrent;
     try {
-      if (!review && !needsConfirmation(await confirmationSettings(), action)) {
+      assertCurrent?.();
+      const withoutConfirmation = !review && !needsConfirmation(await confirmationSettings(), actionName);
+      assertCurrent?.();
+      if (withoutConfirmation) {
         await run();
         refresh();
         return;
       }
       const id =
         native && targetProjectId && !review
-          ? await requestNativePermission(targetProjectId, action, detail)
+          ? await requestNativePermission(targetProjectId, actionName, detail)
           : undefined;
+      await recheckPendingPermission(id, assertCurrent);
       setPending({
         title,
         description,
@@ -584,6 +596,7 @@ export default function App() {
         review:capturedReview,
         targetProjectId,
         cancelled,
+        assertCurrent,
       });
     } catch (e) {
       cancelled?.();
@@ -622,7 +635,7 @@ export default function App() {
               p.detail,
             )
           : p.id;
-      if (permissionId) await resolveNativePermission(permissionId, allow);
+      await decideScopedPermission(permissionId, allow, p.assertCurrent);
       if (allow) await p.run();
       else {
         p.cancelled?.();
@@ -1033,7 +1046,7 @@ export default function App() {
               },
               create: () => setModal("new"),
               import: () => fileInput.current?.click(),
-              export: () => setModal("export"),
+              export: () => { exportIntent.open(); },
               parameters: () => setModal("parameters"),
               addTorus: () => {
                 if (!project) return;
@@ -1133,7 +1146,7 @@ export default function App() {
             <Button
               className="primary"
               disabled={busy || !object.children.length}
-              onClick={() => setModal("export")}
+              onClick={() => exportIntent.open()}
             >
               <Download size={14} />
               {t("Export")}
@@ -1984,13 +1997,25 @@ export default function App() {
           }}
         />
       )}
+      {exportIntent.target?.source.kind === "folder" && <ExportProjectBundleDialog
+        open={modal === "export" && exportIntent.current}
+        close={exportIntent.close}
+        project={exportIntent.target.project}
+        onExport={(_, redact) => {
+          const target = exportIntent.target;
+          if (!target || target.source.kind !== "folder") return;
+          void exportFolderBundle(target.source, redact, setNotice, setError);
+        }}
+      />}
       <ExportDialog
-        open={modal === "export"}
-        close={() => setModal(null)}
+        open={modal === "export" && exportIntent.current && exportIntent.target?.source.kind === "managed"}
+        close={exportIntent.close}
         hasModel={!!object.children.length}
         bodies={exportBodies(revision?.program)}
         onExport={async (format, bodyId) => {
-          setModal(null);
+          const target = exportIntent.target;
+          if (!target || target.source.kind !== "managed") return;
+          exportIntent.close();
           await ask(
             t("Export model"),
             t("Write the current model to an export file."),
@@ -1999,6 +2024,7 @@ export default function App() {
               value1: format.toUpperCase(),
             }),
             async () => {
+              target.assertCurrent();
               if (!project) return;
               const name = `${project.name.replace(/[^\p{L}\p{N}_-]/gu, "-")}-r${project.revisions.length}.${format}`;
               if(format==="iges"){
@@ -2019,6 +2045,7 @@ export default function App() {
                     t("STEP export of imported meshes is not supported."),
                   );
                 const path = await exportStep(project.id, parameters, bodyId);
+                if (!target.isCurrent()) return;
                 if (!path) {
                   setNotice(t("Export cancelled"));
                   return;
@@ -2026,8 +2053,10 @@ export default function App() {
                 setNotice(t("STEP exported to {{value0}}", { value0: path }));
               } else {
                 const blob = await exportMesh(object, format, bodyId);
+                if (!target.isCurrent()) return;
                 if (native) {
                   const path = await saveMesh(project.id, name, blob);
+                  if (!target.isCurrent()) return;
                   if (!path) {
                     setNotice(t("Export cancelled"));
                     return;
@@ -2035,12 +2064,17 @@ export default function App() {
                 } else download(blob, name);
                 setNotice(t("Exported {{value0}}", { value0: name }));
               }
-              await update({
-                ...project,
-                exports: [...project.exports, { name, createdAt: stamp() }],
-              });
+              if (projectAccess.writable && target.isCurrent()) {
+                const current = useWorkspace.getState().project;
+                if (!current) return;
+                try {
+                  await update({ ...current, exports: [...current.exports, { name, createdAt: stamp() }] });
+                } catch (cause) {
+                  if (target.isCurrent()) setError(`${t("The export file was saved, but export history could not be updated.")}\n${errorText(cause)}`);
+                }
+              }
             },
-            "export_file",
+            { name: "export_file", assertCurrent: target.assertCurrent },
           );
         }}
       />
@@ -2080,7 +2114,7 @@ export default function App() {
           setModal(null);
           fileInput.current?.click();
         }}
-        onExport={() => setModal("export")}
+        onExport={() => exportIntent.open()}
         onParameters={() => setModal("parameters")}
         onAsk={() => {
           setModal(null);
