@@ -10,9 +10,12 @@ import type { IgesReport } from "./igesSchema";
 import { captureIgesImport } from "./igesImportCommand";
 import { IgesMeasurements } from "./IgesMeasurements";
 import { igesErrorMessage } from "./igesError";
+import type { ProjectSourceBinding } from "../project-sources/sourceBinding";
+import { managedActionSource } from "../project-sources/sourceAction";
 const PreviewCanvas = lazy(() => import("../model-preview/PreviewCanvas").then(module => ({ default: module.PreviewCanvas })));
 type Edit = NonNullable<ReturnType<typeof captureIgesImport>>;
-export function IgesImportDialog({ project, file, disabled, close, apply }: {
+export function IgesImportDialog({ project, file, sourceBinding = null, disabled, close, apply }: {
+  sourceBinding?: ProjectSourceBinding | null;
   project: Project; file: File; disabled: boolean; close: () => void; apply: (edit: Edit) => void;
 }) {
   const [ready, setReady] = useState<{ input: IgesInput; report: IgesReport; object: Group } | null>(null);
@@ -22,14 +25,20 @@ export function IgesImportDialog({ project, file, disabled, close, apply }: {
   useEffect(() => {
     let canceled = false, object: Group | undefined;
     void (async () => {
-      const input = await readIgesInput(project, file), preview = await previewIges(input);
+      const source = sourceBinding ? managedActionSource(project.id, sourceBinding) : null;
+      source?.assertCurrent();
+      const input = await readIgesInput(project, file);
+      source?.assertCurrent();
+      const preview = await previewIges(input);
+      source?.assertCurrent();
       const loaded = await loadModel({ name: "preview.glb", kind: "model", data: preview.previewData, size: preview.report.previewSize! });
       object = loaded;
+      source?.assertCurrent();
       if (canceled) disposeModel(loaded); else setReady({ input, report: preview.report, object: loaded });
     })().catch(cause => { if (!canceled) setError(cause); });
     return () => { canceled = true; if (object) disposeModel(object); };
-  }, [project, file]);
-  const edit = ready ? captureIgesImport(project, ready.input, ready.report.sourceSha256) : null;
+  }, [project, file, sourceBinding]);
+  const edit = ready ? captureIgesImport(project, ready.input, ready.report.sourceSha256, sourceBinding) : null;
   return <Modal open wide onClose={close} title={t("Import IGES model")}
     description={t("Review the exact solid conversion. Import creates a new revision and retains earlier history.")}>
     <p className="field-hint">{file.name}</p>

@@ -4,9 +4,42 @@ import type { Project } from "../../types";
 vi.mock("../../lib/api", () => ({ native: true }));
 import { useIgesImport } from "./useIgesImport";
 import { useIgesImportState } from "./igesImportState";
+import { folderSource, managedSource, type ProjectSourceBinding } from "../project-sources/sourceBinding";
 afterEach(()=>{cleanup();useIgesImportState.setState({pending:null,intent:null});});
 const file = () => new File(["IGES"], "part.iges");
 const files = (...items: File[]) => items as unknown as FileList;
+it("does not retarget an IGES review to an equal-ID folder or a reopened managed source", () => {
+  const callbacks = { onNew: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), onError: vi.fn() };
+  const project = { id: "shared", currentRevision: "base" } as Project;
+  const source = managedSource(project.id);
+  const { result, rerender } = renderHook(({ sourceBinding }: { sourceBinding: ProjectSourceBinding }) =>
+    useIgesImport({ project, sourceBinding, routeProjectId: project.id, blocked: false, ...callbacks }),
+  { initialProps: { sourceBinding: source } });
+  act(() => { result.current.intercept(files(file())); });
+  expect(result.current.intent?.sourceBinding).toBe(source);
+  rerender({ sourceBinding: folderSource(project.id, { sourceId: "folder", commitId: "commit", taskScopeId: "tasks" }) });
+  expect(result.current.intent).toBeNull();
+  act(() => { result.current.intercept(files(file())); });
+  expect(result.current.intent).toBeNull();
+  expect(callbacks.onError).toHaveBeenLastCalledWith("IGES exchange currently supports managed projects only.");
+  const reopened = managedSource(project.id);
+  rerender({ sourceBinding: reopened });
+  act(() => { result.current.intercept(files(file())); });
+  rerender({ sourceBinding: managedSource(project.id) });
+  expect(result.current.intent).toBeNull();
+  expect(callbacks.onClose).toHaveBeenCalledTimes(2);
+});
+
+it("refuses an import while the URL targets a different opening than the loaded project", () => {
+  const callbacks = { onNew: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), onError: vi.fn() };
+  const project = { id: "old", currentRevision: "base" } as Project;
+  const { result } = renderHook(() => useIgesImport({ project, sourceBinding: managedSource(project.id), routeProjectId: "next", blocked: false, ...callbacks }));
+  act(() => { result.current.intercept(files(file())); });
+  expect(result.current.intent).toBeNull();
+  expect(callbacks.onNew).not.toHaveBeenCalled();
+  expect(callbacks.onOpen).not.toHaveBeenCalled();
+  expect(callbacks.onError).toHaveBeenCalledOnce();
+});
 it("rejects a mixed batch and cancels a stale target when the active project changes", () => {
   const callbacks = { onNew: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), onError: vi.fn() };
   const project = { id: "first", currentRevision: "base" } as Project;

@@ -2,6 +2,14 @@
 
 [Documentation](index.md) · [Русский](../ru/iges.md) · [M4](modeling-ii.md)
 
+## Folder project compatibility
+
+IGES exchange currently uses managed storage. An FCP1 folder never becomes an equal-ID managed target: import is rejected before preview or permission, and global folder export routes to CADPACK. FCP1 IGES requires a separate source-bound host route; finding the same project ID in the app database does not establish support.
+
+Import review retains the original opening and saved revision. A backend switch, close/reopen or different URL closes the old review. The original context is checked before reading the file, preview and confirmed commit. `CapturedApply.sourceOpeningId` prevents a late result from being adopted into another equal-ID opening. A publication already confirmed by the backend retains its receipt and goes through the shared orphaned-result adoption gate; it is not reported as a rollback of the saved revision.
+
+Managed IGES commit reuses Storage's `PreparedModelChange` and persistence route, retaining staged publication, cancellation, history and normalized attachments. Home import hands the selected file only to the explicitly created managed project. Cancel discards its pending intent, and folder creation or STEP transfer cannot be mixed with a pending IGES input.
+
 ## Import
 
 In the desktop app select one `.igs` or `.iges` through normal file import or drop it into the workspace. Limits are 40 MB and a 120-character filename. Mixed batches are rejected rather than silently selecting the first file. If no project is open, create one first; IGES review opens next. Geometry is not stored until confirmation.
