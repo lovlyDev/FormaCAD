@@ -16,7 +16,9 @@ FCP1 supports Windows and Linux. Local tests use synthetic data and controlled c
 
 On Windows, 580 Rust tests with native OCCT and 11 smoke tests passed, along with ten additional checks using the real worker. The reopen check measured bounds of 40 × 20 × 10 mm and volume of 8,000 mm³ with a tolerance of 0.000001. The local format benchmark finished in 95.53 s. On the large FCP1 fixture with 128 revisions and 16 MiB of attachments, median capture and recheck took 104.5 ms for the complete view and 84.5 ms for metadata, with 12 samples per route. The database bytes stayed identical. These measurements come from a debug build on a local filesystem.
 
-The matrix lists tests matched against local logs. CI provides separate evidence for Linux scenarios, the old 1.1 project and the real WebView. [Current native CI](https://github.com/lovlyDev/FormaCAD/actions/runs/47645113482)
+On Windows, the actual Tauri WebView and folder picker opened an independent FCP1 project. Two models were built using the editor. After restarting, Undo and Redo restored bounds of 40 × 20 × 10 mm and 80 × 20 × 10 mm. The actual `inspect_model` command measured volumes of 8,000 and 16,000 mm³ and areas of 2,800 and 5,200 mm², with six faces and 12 edges each. Both themes were checked in Russian on the first process and in English after restart. CTest passed all 24 cases.
+
+The matrix lists tests matched against local and CI logs. Linux native CI at `4de0714` confirmed the actual WebView and transfer from FormaCAD 1.1.0 with the source files preserved. [Native CI](https://github.com/lovlyDev/FormaCAD/actions/runs/47646989934/job/146090528174)
 
 ## S01–S30
 
@@ -48,7 +50,7 @@ The matrix lists tests matched against local logs. CI provides separate evidence
 | S24 | `traversal_and_regular_files_are_rejected_without_writes`; `symlink_leaf_and_root_are_rejected` (Linux CI); `linked_or_replaced_assets_directory_receives_no_publication` (Linux CI); `junction_leaf_root_and_root_ancestor_are_rejected` |
 | S25 | `moved_folder_exports_full_and_share_bundles_without_writer_authority`; `folder_export_rejects_source_destinations_and_closed_openings`; `unsupported_attachment_refuses_full_export_before_replacing_the_destination` |
 | S26 | `verified_backup_precedes_conversion_and_new_process_can_read_and_redo`; `interrupted_migration_preserves_verified_backup_and_can_be_reproduced` |
-| S27 | `real_worker_step_transfer_roundtrip` (local execution pending) |
+| S27 | `real_worker_step_transfer_roundtrip`, `FORMA_LEGACY_1_1_SOURCE_UNCHANGED` (Linux native CI) |
 | S28 | `original_folder_preview_stages_import_and_refuses_late_worker_close`; `independent_step_properties_use_original_folder_and_refuse_late_close` |
-| S29 | `storage-folder-workspace.spec.ts` (RU/EN, dark/light); Windows WebView acceptance pending |
+| S29 | `storage-folder-workspace.spec.ts` (RU/EN, both themes, keyboard shortcuts), Windows WebView (RU/EN, both themes) |
 | S30 | `timeout_before_staging_leaves_other_work_and_does_not_replay`; `queued_close_or_cancellation_never_runs_worker_or_creates_project` |

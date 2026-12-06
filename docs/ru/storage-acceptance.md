@@ -16,7 +16,9 @@ FCP1 поддерживается на Windows и Linux. Локальные те
 
 На Windows прошли 580 Rust-тестов с native OCCT и 11 smoke-тестов, а также 10 дополнительных проверок с реальным worker. В проверке повторного открытия OCCT подтвердил размеры 40 × 20 × 10 мм и объём 8 000 мм³ с допуском 0,000001. При сравнении форматов локальный benchmark закончился за 95,53 с. Для большого FCP1 с 128 ревизиями и 16 МиБ вложений медиана полного захвата с перепроверкой составила 104,5 мс, метаданных — 84,5 мс, по 12 измерений. Файл базы остался побайтно прежним. Измерения относятся к debug-сборке и локальной файловой системе.
 
-Тесты в матрице отмечены по журналам локального запуска. Для Linux-сценариев, старого проекта 1.1 и настоящего WebView отдельные результаты хранятся в CI. [Текущий native CI](https://github.com/lovlyDev/FormaCAD/actions/runs/47645113482)
+На Windows через Tauri WebView и настоящий picker открыт независимый папочный проект FCP1. В редакторе построены два тела. После перезапуска Undo и Redo вернули размеры 40 × 20 × 10 мм и 80 × 20 × 10 мм. Результаты реального `inspect_model` составили 8 000 и 16 000 мм³, площадь 2 800 и 5 200 мм², по 6 граней и 12 рёбер. На первом процессе проверены обе темы в RU, после перезапуска — обе темы в EN. CTest прошёл 24 из 24.
+
+Тесты в матрице отмечены по журналам локальных запусков и CI. Linux native CI на `4de0714` подтвердил настоящий WebView и перенос из FormaCAD 1.1.0 с сохранением файлов исходника. [Native CI](https://github.com/lovlyDev/FormaCAD/actions/runs/47646989934/job/146090528174)
 
 ## S01–S30
 
@@ -48,7 +50,7 @@ FCP1 поддерживается на Windows и Linux. Локальные те
 | S24 | `traversal_and_regular_files_are_rejected_without_writes`; `symlink_leaf_and_root_are_rejected` (Linux CI); `linked_or_replaced_assets_directory_receives_no_publication` (Linux CI); `junction_leaf_root_and_root_ancestor_are_rejected` |
 | S25 | `moved_folder_exports_full_and_share_bundles_without_writer_authority`; `folder_export_rejects_source_destinations_and_closed_openings`; `unsupported_attachment_refuses_full_export_before_replacing_the_destination` |
 | S26 | `verified_backup_precedes_conversion_and_new_process_can_read_and_redo`; `interrupted_migration_preserves_verified_backup_and_can_be_reproduced` |
-| S27 | `real_worker_step_transfer_roundtrip` (локальный запуск ожидается) |
+| S27 | `real_worker_step_transfer_roundtrip`, `FORMA_LEGACY_1_1_SOURCE_UNCHANGED` (Linux native CI) |
 | S28 | `original_folder_preview_stages_import_and_refuses_late_worker_close`; `independent_step_properties_use_original_folder_and_refuse_late_close` |
-| S29 | `storage-folder-workspace.spec.ts` (RU/EN, dark/light); приёмка Windows WebView ожидается |
+| S29 | `storage-folder-workspace.spec.ts` (RU/EN, обе темы, горячие клавиши), Windows WebView (RU/EN, обе темы) |
 | S30 | `timeout_before_staging_leaves_other_work_and_does_not_replay`; `queued_close_or_cancellation_never_runs_worker_or_creates_project` |
