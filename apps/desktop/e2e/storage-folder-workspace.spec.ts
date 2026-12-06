@@ -57,6 +57,14 @@ for (const locale of ["en", "ru"] as const) {
       await expect(page).toHaveURL(new RegExp(`#/folder/${id}$`));
       await expect(page.locator(".project-switch")).toContainText("Folder fixture");
       await expect(page.locator(".project-switch")).not.toContainText("Managed fixture");
+      // The global export shortcut must retain the folder source even when a
+      // managed project has the same ID. It must not open managed mesh export.
+      await page.keyboard.press("Control+Shift+E");
+      const shortcutBundle = page.getByRole("dialog", { name: labels.bundle, exact: true });
+      await expect(shortcutBundle).toBeVisible();
+      await shortcutBundle.getByRole("checkbox", { name: labels.redact, exact: true }).click();
+      await shortcutBundle.getByRole("button", { name: labels.export, exact: true }).click();
+      await expect(shortcutBundle).toBeHidden();
       const readOnly = page.getByRole("status").filter({ hasText: labels.readOnly });
       await expect(readOnly).toBeVisible();
       await readOnly.getByRole("button", { name: labels.copy, exact: true }).click();
@@ -87,6 +95,8 @@ for (const locale of ["en", "ru"] as const) {
         locale, redactConversation: true,
       });
       expect((await calls()).filter(call => call.command === "export_project_bundle")).toEqual([]);
+      expect((await calls()).filter(call => call.command === "export_folder_project_bundle")).toHaveLength(2);
+      expect((await calls()).filter(call => ["request_permission", "export_step", "export_mesh"].includes(call.command))).toEqual([]);
       await expect.poll(async () => (await calls()).find(call => call.command === "close_project_source")?.args)
         .toEqual({ sourceId: "fixture-window:1:nonce" });
       await page.getByRole("button", { name: path, exact: true }).click();

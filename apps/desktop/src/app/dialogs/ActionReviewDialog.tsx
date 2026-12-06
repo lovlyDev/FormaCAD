@@ -9,6 +9,8 @@ export type PendingAction = {
   run: () => Promise<void>; id?: string; review?: CandidateReviewData; targetProjectId?: string;
   /** Called when the action is denied or cannot be requested, so modal tools can restore their preview. */
   cancelled?: () => void;
+  /** Recheck a retained source before deciding permission and before execution. */
+  assertCurrent?: () => void;
 };
 
 export type ActionReviewContent = Pick<PendingAction, "title" | "description" | "detail" | "review">;

@@ -1654,5 +1654,6 @@
   "STEP transfer creates a new project in millimeters with imported geometry. The original project and its files stay unchanged. Editing history is not transferred.": "Перенос STEP создаёт новый проект в миллиметрах с импортированной геометрией. Исходный проект и его файлы сохраняются. История редактирования не переносится.",
   "The project was saved. Open the selected folder to continue.": "Проект сохранён. Откройте выбранную папку, чтобы продолжить.",
   "The save result is uncertain. Open the selected folder to check it.": "Результат сохранения неизвестен. Откройте выбранную папку, чтобы проверить его.",
-  "PROJECT_SOURCE_WRITE_NOT_AUTHORIZED": "Этот источник не открыт для редактирования."
+  "PROJECT_SOURCE_WRITE_NOT_AUTHORIZED": "Этот источник не открыт для редактирования.",
+  "The export file was saved, but export history could not be updated.": "Файл экспорта сохранён, но историю экспорта не удалось обновить."
 }
