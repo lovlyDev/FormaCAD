@@ -1,6 +1,6 @@
 # Storage program: baseline audit
 
-[Documentation](index.md) · [Русский](../ru/storage-program.md) · [Snapshots](project-snapshots.md)
+[Documentation](index.md) · [Русский](../ru/storage-program.md) · [Snapshots](project-snapshots.md) · [Acceptance of stages 1–7](storage-acceptance.md)
 
 The `codex/storage-1-3-acceptance` branch brings stages #28–#30 onto
 `main` 7b3d31f with M3. Opening a project reads a dedicated snapshot and
@@ -18,7 +18,7 @@ connector account's HTTP 403 does not apply to it. The program is tracked in
 Issue #3 boundaries were read and remain excluded. Versions, releases, installation and native/Cargo/worker
 files are outside these changes.
 
-## Current position: 4 November 2026
+## Archived checkpoint: 4 November 2026
 
 `7e02a7c` passed strict Clippy without native client and 92 folder backend tests
 (0 failed, 5 ignored) in

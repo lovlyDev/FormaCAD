@@ -1,6 +1,6 @@
 # Программа хранения: проверка основы
 
-[Документация](index.md) · [English](../en/storage-program.md) · [Снимки](project-snapshots.md)
+[Документация](index.md) · [English](../en/storage-program.md) · [Снимки](project-snapshots.md) · [Приёмка этапов 1–7](storage-acceptance.md)
 
 Ответственный: wenlixxq; приёмка и слияние: lovlyDev. Основа локальной ветки
 `codex/storage-week` первоначально — `abe2e054cb4b4f807aa89195825edd0e4e82c62a`.
@@ -12,7 +12,7 @@ PR №5 подтверждён объединённым через API; 29 ок�
 этапы — №28–34; область Issue №3 прочитана и остаётся исключённой.
 Версии, релизы, установка и область native/Cargo/worker исключены из изменений.
 
-## Текущее положение: 4 ноября 2026
+## Архив проверки на 4 ноября 2026
 
 `7e02a7c` прошёл strict Clippy без native client и 92 теста папочного backend
 (0 failed, 5 ignored) в
