@@ -9,9 +9,13 @@ export type PendingAction = {
   run: () => Promise<void>; id?: string; review?: CandidateReviewData; targetProjectId?: string;
   /** Called when the action is denied or cannot be requested, so modal tools can restore their preview. */
   cancelled?: () => void;
+  /** Recheck a retained source before deciding permission and before execution. */
+  assertCurrent?: () => void;
 };
 
-export function ActionReviewDialog({ pending, onDecision }: { pending: PendingAction | null; onDecision: (allow: boolean) => void }) {
+export type ActionReviewContent = Pick<PendingAction, "title" | "description" | "detail" | "review">;
+
+export function ActionReviewDialog({ pending, onDecision }: { pending: ActionReviewContent | null; onDecision: (allow: boolean) => void }) {
   // Keep the same content through Radix's exit animation instead of flashing a generic dialog.
   const [retained, setRetained] = useState(pending);
   useEffect(() => {

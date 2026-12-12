@@ -105,6 +105,14 @@ Windows integration tests using the actual Tauri MockRuntime also receive an emb
 
 On Windows, an external `WEBVIEW2_USER_DATA_FOLDER` or WebView2 policy may override the browser directory. Check these overrides separately for controlled acceptance, following [Microsoft documentation](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl). App profile routing is not a sandbox for external AI tools: their health commands run separately when the corresponding pages are opened.
 
+## Storage checks and development tooling
+
+The approved development graph uses Vitest 4.1.12, Vite 7.3.8 and typescript-eslint 8.74.0. That initial patch did not change production dependencies. A separately approved runtime security update pins React Router/DOM 7.18.5 and cross-spawn 7.1.2; development dependency ws is updated to 8.23.1. The application version and Cargo.lock remain unchanged. `npm audit` includes development tools; `npm audit --omit=dev` checks the runtime graph separately. The fix uses no force updates, new exclusions or disabled checks. See the [Vitest advisory](https://github.com/advisories/GHSA-82fw-gwwq-j7x9), [Tinypool advisory](https://github.com/advisories/GHSA-85c8-ppgw-ccpr), [React Router advisory](https://github.com/advisories/GHSA-qhgm-jj2j-75wj) and [cross-spawn advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f). The last advisory entered GitHub on December 4, 2026: the previously selected 7.1.0 is insufficient. Acceptance on December 6: both npm audits report zero vulnerabilities; this is a dated result, not a guarantee against future advisories.
+
+Root test scripts forward arguments into the desktop workspace through `--`: `npm test -- --maxWorkers=2` and `npm run test:e2e -- --workers=1`. The direct equivalent is `npm run test --workspace apps/desktop -- --maxWorkers=2`. Worker limits preserve assertions, test selection and timeouts. Run heavy Rust/C++ builds and UI acceptance sequentially on one PC; memory and disk contention alone does not establish a model defect.
+
+If the virtual Windows Temp rejects an atomic rename, give the test process its own absolute TEMP/TMP under ignored `.local`. Preserve OS protection and real application data folders. Retain the original failure, exact command and final exit code; passing assertions accompanied by unhandled errors do not establish success.
+
 ## Shared dependencies and security-fix handoff
 
 When a task PR is blocked by vulnerabilities inherited from `main`, the integrator assigned by the project owner updates shared dependencies in a separate branch. Give the Storage implementer the verified shared-base SHA, then update their published branches by merge and rerun CI. The working tree must be clean before updating; uncommitted files on another PC are not part of the handoff. Acceptance and merge ownership follow the [collaboration guide](collaboration.md).
