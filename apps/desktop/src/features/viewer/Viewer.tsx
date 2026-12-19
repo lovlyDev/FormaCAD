@@ -247,7 +247,7 @@ export default function Viewer({
         </span>
       </div>
       {sidebarOpen && interactive && !comparison && (
-        <ViewportSidebar
+        <ViewportSidebar onBody={()=>{setMeasure(false);setSelectionMode("body");}}
           object={object}
           selected={selected}
           onFit={() => setFit((value) => value + 1)}

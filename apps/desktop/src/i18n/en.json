@@ -1,4 +1,11 @@
 {
+  "X × Y × Z": "X × Y × Z",
+  "Filter bodies": "Filter bodies",
+  "Mesh bounds in world coordinates (mm)": "Mesh bounds in world coordinates (mm)",
+  "CAD faces": "CAD faces",
+  "CAD edges": "CAD edges",
+  "No matching bodies": "No matching bodies",
+  "Hidden, unnamed and duplicate bodies cannot be picked here. A dash means unavailable data.": "Hidden, unnamed and duplicate bodies cannot be picked here. A dash means unavailable data.",
   "Appearance (PBR)": "Appearance (PBR)",
   "Base color": "Base color",
   "Metalness": "Metalness",

@@ -1,4 +1,11 @@
 {
+  "X × Y × Z": "X × Y × Z",
+  "Filter bodies": "Фильтр тел",
+  "Mesh bounds in world coordinates (mm)": "Габариты сетки в мировых координатах (мм)",
+  "CAD faces": "Грани CAD",
+  "CAD edges": "Рёбра CAD",
+  "No matching bodies": "Подходящих тел нет",
+  "Hidden, unnamed and duplicate bodies cannot be picked here. A dash means unavailable data.": "Скрытые тела, тела без имени и с повторяющимися именами выбрать нельзя. Прочерк означает отсутствие данных.",
   "Appearance (PBR)": "Оформление (PBR)",
   "Base color": "Базовый цвет",
   "Metalness": "Металличность",

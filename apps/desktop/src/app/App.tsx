@@ -52,6 +52,7 @@ import {
 import { ProjectAccessNotice } from "../features/project-access/ProjectAccessNotice";
 import {useWorkspaceSourceAccess} from "../features/project-sources/useWorkspaceSourceAccess";
 import {managedActionSource} from "../features/project-sources/sourceAction";
+import {Pickable} from "../features/geometry-table/pickable";
 import {Appearance,useFinishes} from "../features/appearance/Appearance";
 import {useSourcePreference} from "../features/project-sources/useSourcePreference";
 import { ProjectFilesPanel } from "../features/project-files/ProjectFilesPanel";
@@ -392,6 +393,10 @@ export default function App() {
     return result;
   }, [object]);
   const visibility = useBodyVisibility(bodies, hiddenBodies, setHiddenBodies);
+  const pickableMeshes = useMemo(() => new Set(bodies.flatMap((body,index) => {
+    const key=`${index}:${body.name}`;
+    return !lockedBodies.includes(key) && bodyVisible({hidden:hiddenBodies, isolated:visibility.isolated},key) ? [body.uuid] : [];
+  })),[bodies,lockedBodies,hiddenBodies,visibility.isolated]);
   const booleanOptions = useMemo(() => {
     if (!project || compare || !committedScene.interactive) return [];
     const eligible = new Set(bodies.flatMap((body, index) => {
@@ -1267,7 +1272,7 @@ export default function App() {
             projectId={project.id}
             slots={{
               viewport3d: (
-                <Appearance.Provider value={finishes}><ModelViewport
+                <Pickable.Provider value={pickableMeshes}><Appearance.Provider value={finishes}><ModelViewport
                   projectId={project.id}
                   object={object}
                   before={before}
@@ -1316,7 +1321,7 @@ export default function App() {
                       );
                     })
                   }
-                /></Appearance.Provider>
+                /></Appearance.Provider></Pickable.Provider>
               ),
               outliner: (
                 <Outliner

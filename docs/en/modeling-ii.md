@@ -105,3 +105,7 @@ The [exchange guide](iges.md) describes explicit revision-based import, exact ex
 Select a body, press N in the viewport and open Item. Adjust base color, metalness and roughness. The first edit sets all three values for every standard material on a uniquely named body. Use Restore original material to reset. GLB export writes the finish on a mesh copy without selection or X-ray effects. Geometry and history stay intact.
 
 Preferences are local per managed project and revision. Folder projects keep them only during the current opening. Switch themes and inspect the GLB pbrMetallicRoughness fields to verify.
+
+## Geometry table
+
+Press N → Geometry. Filter by part of a name, click Triangles to sort descending or click a name to select. Bounds are approximate and come from world-transformed preview vertices. Face and edge counts use CAD metadata. A dash indicates missing data. Hidden, unnamed and ambiguous rows cannot be selected. Check the body highlight and clear the filter. The table writes no project data.
