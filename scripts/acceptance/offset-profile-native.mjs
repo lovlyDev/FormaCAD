@@ -2,9 +2,10 @@
  * Built-app OffsetProfile acceptance. Requires the same isolated Windows host,
  * real OCCT worker and loopback CDP setup documented in docs/en/offset-profile.md.
  * Usage: FORMA_NATIVE_ACCEPTANCE=isolated node scripts/acceptance/offset-profile-native.mjs http://127.0.0.1:9336 <report.json>
- * IPC is never replaced. Fixtures wait for visible thumbnail publication;
+ * IPC is never replaced. Fixtures check published revisions immediately;
  * failed IPC calls are not retried.
  */
+import { verifyPublication } from "./managedSnapshot.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
@@ -13,10 +14,10 @@ import {foregroundPixels} from "./canvasPixels.mjs";
 const expect=baseExpect.configure({timeout:30000});
 const [endpoint,output]=process.argv.slice(2);
 if(process.env.FORMA_NATIVE_ACCEPTANCE!=="isolated"||endpoint!=="http://127.0.0.1:9336"||!output)throw Error("Use an isolated native host and an output report path");
-const report={ipcMocked:false,setup:"real native fixture commands; visible thumbnail before snapshot reads",cases:[],errors:[]};
+const report={ipcMocked:false,setup:"real native fixture commands; immediate inspection, catalog and snapshot reads",cases:[],errors:[]};
 let browser,page;
 const invoke=(command,args={})=>page.evaluate(({command,args})=>window.__TAURI_INTERNALS__.invoke(command,args),{command,args});
-async function projectById(id){return (await invoke("list_projects")).find(project=>project.id===id);}
+const projectById=id=>invoke("read_project_snapshot",{id});
 async function home(){if(await page.locator(".viewer-area").count())await page.locator("button.brand").click();await expect(page.locator(".dashboard")).toBeVisible();}
 async function seed(name,document){
  const now=new Date().toISOString(),project={schemaVersion:1,id:randomUUID(),name:name+" "+randomUUID().slice(0,8),units:"mm",agent:"codex",pinned:false,createdAt:now,updatedAt:now,revisions:[],currentRevision:null,messages:[],files:[],exports:[]};
@@ -24,8 +25,7 @@ async function seed(name,document){
  const id=await invoke("request_permission",{projectId:project.id,action:"modify_project",detail:"Isolated offset acceptance fixture"});
  await invoke("resolve_permission",{id,allow:true});
  const created=await invoke("apply_program",{projectId:project.id,program:JSON.stringify(document),prompt:"Offset acceptance baseline",expectedRevision:null});
- await expect(page.locator(".project-card").filter({has:page.locator(".project-card-info > button").filter({hasText:created.name})}).locator(".project-art img")).toBeVisible();
- return created;
+ return verifyPublication(invoke,created);
 }
 async function openProject(project){
  await page.reload();await expect(page.locator(".dashboard")).toBeVisible();

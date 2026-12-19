@@ -2,9 +2,10 @@
  * Built-app ThickenFace acceptance. Requires the same isolated Windows host,
  * real OCCT worker and loopback CDP setup documented in docs/en/thicken.md.
  * Usage: FORMA_NATIVE_ACCEPTANCE=isolated node scripts/acceptance/thicken-native.mjs http://127.0.0.1:9336 <report.json>
- * IPC is never replaced. Fixtures wait for visible thumbnail publication;
+ * IPC is never replaced. Fixtures check published revisions immediately;
  * failed IPC calls are not retried.
  */
+import { verifyPublication } from "./managedSnapshot.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
@@ -13,10 +14,10 @@ import {foregroundPixels} from "./canvasPixels.mjs";
 const expect=baseExpect.configure({timeout:30000});
 const [endpoint,output]=process.argv.slice(2);
 if(process.env.FORMA_NATIVE_ACCEPTANCE!=="isolated"||endpoint!=="http://127.0.0.1:9336"||!output)throw Error("Use an isolated native host and an output report path");
-const report={ipcMocked:false,setup:"real native fixture commands; visible thumbnail before snapshot reads",cases:[],errors:[]};
+const report={ipcMocked:false,setup:"real native fixture commands; immediate inspection, catalog and snapshot reads",cases:[],errors:[]};
 let browser,page;
 const invoke=(command,args={})=>page.evaluate(({command,args})=>window.__TAURI_INTERNALS__.invoke(command,args),{command,args});
-async function projectById(id){return (await invoke("list_projects")).find(project=>project.id===id);}
+const projectById=id=>invoke("read_project_snapshot",{id});
 const cameraKey=id=>`forma.ui.project.${id}.view.main.camera`;
 async function settledCamera(id){
  let last="",stable=0;
@@ -34,8 +35,7 @@ async function seed(name){
  const literal=mm=>({kind:"literal",mm});
  const document={schemaVersion:2,revisionId:"candidate",parameters:[],features:[{id:"profile",name:"Profile",operation:{type:"rectangle",width:literal(40),depth:literal(20)}},{id:"pad",name:"Pad",operation:{type:"extrude",sketchId:"profile",distance:literal(10)}}],bodies:[{id:"body",name:"Body",sourceFeatureId:"pad"}]};
  const created=await invoke("apply_program",{projectId:project.id,program:JSON.stringify(document),prompt:"Thicken acceptance baseline",expectedRevision:null});
- await expect(page.locator(".project-card").filter({has:page.locator(".project-card-info > button").filter({hasText:created.name})}).locator(".project-art img")).toBeVisible();
- return created;
+ return verifyPublication(invoke,created);
 }
 async function openProject(project){
  await page.reload();await expect(page.locator(".dashboard")).toBeVisible();

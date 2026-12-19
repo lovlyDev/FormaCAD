@@ -4,6 +4,14 @@
 
 Branch task/m4-modeling-tools starts at main 8cb40fd (1.7.0-beta.1), Issue #21. Split, mirror-features, offset-profile, thicken and variable-fillet are implemented. IGES import/export passed built-app acceptance in RU/EN and both themes; CI results are recorded in PR #50. This records current progress; it does not declare all of M4 complete.
 
+## Verification after Storage integration
+
+Open a managed project, build the initial solid and apply a tool. Check the new revision, undo, close the project, reopen it and redo the edit. For [IGES](iges.md), review the preview before confirming import. Switching sources or reopening the project invalidates the previous review.
+
+The six scripts use a [shared check](../../scripts/acceptance/managedSnapshot.mjs). Immediately after publishing the initial model they request exact properties, the catalog and a project snapshot. Every row in the isolated catalog must be ready. The snapshot and catalog row must identify the published revision. A separate [Linux WebView scenario](../../scripts/storage_managed_split.py) checks the original box and a plane split through Tauri IPC. Volume stays at 8,000 mm³ while area increases from 2,800 to 3,200 mm². A failed IPC call fails the check without a retry.
+
+For FCP1 the [folder storage test](../../apps/desktop/src-tauri/src/project_repository/sqlite_folder/session/apply/tests/m4_roundtrip.rs) submits commands using the original snapshot and folder grant. For each of the five edits it checks revision count, undo, reopening, redo and the saved STEP geometry through OCCT. Storage native consumers runs this backend test with FORMA_FOLDER_TEST_WORKER. Managed M4 dialogs have no folder write authority. IGES exchange is available in managed projects only. Folder export uses CADPACK.
+
 ## Modules and acceptance
 
 Separate modules cover split, thicken, mirror features, offset profile, variable fillet, IGES, PBR/glTF appearance, geometry table, history timeline, saved views and smart selection. Each feature needs the actual C++/Rust, staged Command API and UI route, bilingual documentation, measurements, BREP validation, exchange round-trip where applicable and transaction rollback.
@@ -70,7 +78,7 @@ Regression coverage checks hit testing and event bubbling, style forwarding and 
 
 After the hit-testing fix, the built application passed RU/EN × light/dark: 4/4 with no JavaScript errors. Checks cover main and preview canvas hover, wheel zoom, split volumes of 3000/5000 mm³, undo/redo and no extra revisions. The repeatable script waits for a settled camera, then checks that wheel input toward the model reduces its distance to the target.
 
-Fixture setup explicitly waits for the visible project-card thumbnail, confirming completion of the background metadata write. This does not test immediate read-after-write. Before that wait, two inspect_model reads failed with PROJECT_SNAPSHOT_CHANGED; polling list_projects during thumbnail publication also reproduced “Project storage is locked by another writer”. After thumbnail completion the same project reads successfully: 8000 mm³, 2800 mm². [Observations were handed to the storage owner](https://github.com/lovlyDev/FormaCAD/issues/32#issuecomment-6825300767); causality is not claimed without tracing. No product retries, delays or storage changes were introduced; the native script does not retry failed IPC.
+Before Storage integration, the fixture waited for the visible project-card thumbnail, confirming completion of the background metadata write. This did not test immediate read-after-write. Before that wait, two inspect_model reads failed with PROJECT_SNAPSHOT_CHANGED; polling list_projects during thumbnail publication also reproduced “Project storage is locked by another writer”. After thumbnail completion the same project reads successfully: 8000 mm³, 2800 mm². [Observations were handed to the storage owner](https://github.com/lovlyDev/FormaCAD/issues/32#issuecomment-6825300767); causality is not claimed without tracing. No product retries, delays or storage changes were introduced; the native script does not retry failed IPC.
 
 The original local persistence/workspace e2e tests failed 2/2 on hover before the fix and passed 2/2 afterward without test changes. The first full local run separately failed locked-pan EN; isolated interaction repeats passed 8/8, and the next full run passed 71 tests with 89 existing skips. Browser native-fixture skips do not establish OCCT functionality; the built-app native matrix covers that separately.
 

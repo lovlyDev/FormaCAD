@@ -1,4 +1,5 @@
 /** Real built-app UI → IPC → host → OCCT acceptance. Isolated profile required. No IPC mocks or failed-call retries. */
+import { readyProjects, verifyPublication } from "./managedSnapshot.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {randomUUID,createHash} from "node:crypto";
@@ -8,10 +9,10 @@ import {foregroundPixels} from "./canvasPixels.mjs";
 const expect=baseExpect.configure({timeout:30000});
 const [endpoint,output]=process.argv.slice(2);
 if(process.env.FORMA_NATIVE_ACCEPTANCE!=="isolated"||endpoint!=="http://127.0.0.1:9336"||!output)throw Error("Use an isolated native host and an output report path");
-const report={ipcMocked:false,setup:"real native fixture commands; visible thumbnail before snapshot reads",cases:[],errors:[]};
+const report={ipcMocked:false,setup:"real native fixture commands; immediate inspection, catalog and snapshot reads",cases:[],errors:[]};
 let browser,page;
 const invoke=(command,args={})=>page.evaluate(({command,args})=>window.__TAURI_INTERNALS__.invoke(command,args),{command,args});
-async function projectById(id){return (await invoke("list_projects")).find(project=>project.id===id);}
+const projectById=id=>invoke("read_project_snapshot",{id});
 const cameraKey=id=>`forma.ui.project.${id}.view.main.camera`;
 async function settledCamera(id){
  let last="",stable=0;
@@ -37,8 +38,7 @@ async function seed(name,kind){
   document.bodies[0].sourceFeatureId="rounded";
  }
  const created=await invoke("apply_program",{projectId:project.id,program:JSON.stringify(document),prompt:"IGES acceptance baseline",expectedRevision:null});
- await expect(page.locator(".project-card").filter({has:page.locator(".project-card-info > button").filter({hasText:created.name})}).locator(".project-art img")).toBeVisible();
- return created;
+ return verifyPublication(invoke,created);
 }
 async function openProject(project){
  await page.reload();await expect(page.locator(".dashboard")).toBeVisible();
@@ -169,19 +169,18 @@ try{
   }
   const final=await projectById(current.id);await liveThemes(final,locale,theme);item.liveThemeSwitchKeptScene=true;
   await home();
-  await expect(page.locator(".project-card").filter({has:page.locator(".project-card-info > button").filter({hasText:final.name})}).locator(".project-art img")).toBeVisible();
-  const homeProjects=await invoke("list_projects");
+  const homeProjects=await readyProjects(invoke);
   await fileInput.setInputFiles(filename);
   let create=page.getByRole("dialog",{name:tr(locale,"Create a project from selected files"),exact:true});
   await expect(create).toBeVisible();await create.getByRole("button",{name:tr(locale,"Cancel"),exact:true}).click();
-  expect(await invoke("list_projects")).toEqual(homeProjects);
+  expect(await readyProjects(invoke)).toEqual(homeProjects);
   await fileInput.setInputFiles(filename);create=page.getByRole("dialog",{name:tr(locale,"Create a project from selected files"),exact:true});
   const newName=`IGES Home ${locale} ${theme} ${randomUUID().slice(0,8)}`;
   await create.getByRole("textbox",{name:tr(locale,"Project name"),exact:true}).fill(newName);
   await create.getByRole("button",{name:tr(locale,"Create project"),exact:true}).click();
   dialog=await previewDialog(locale);
   expect(await dialog.getByRole("checkbox").count()).toBe(0);
-  const empty=(await invoke("list_projects")).find(project=>project.name===newName);
+  const empty=(await readyProjects(invoke)).find(project=>project.name===newName);
   expect(empty.currentRevision).toBeNull();expect(empty.revisions).toHaveLength(0);expect(empty.files).toHaveLength(0);
   await dialog.getByRole("button",{name:tr(locale,"Import IGES"),exact:true}).click();await approve(ru);
   await expect(page.locator(".viewer-area")).toHaveAttribute("data-scene-phase","ready");

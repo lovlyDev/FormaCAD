@@ -60,7 +60,7 @@ Built-app acceptance passed 4/4 without IPC replacement or unhandled JavaScript 
 | EN dark: complete box + cylinder | 8282.743338823288 | 3045.0442269800155 | 2 | 9 / 15 |
 | EN light: variable fillet 1.25 → 3.5 mm | 7986.765923896678 | 2786.9327101416566 | 1 | 7 / 15 |
 
-The selected-body case restores the original compound volume `8282.743338823288` on undo and `8000` on redo. All cases check malformed-input refusal, import cancellation, original IGES hash, one new revision, retained earlier programs, exact imported-body measurements and theme changes retaining the same canvas, camera and revision. Home project-creation cancellation leaves the project list unchanged after thumbnail work settles. Native save cancellation is additionally checked in RU dark. Eight import/export screenshots were visually inspected in both themes and languages.
+The selected-body case restores the original compound volume `8282.743338823288` on undo and `8000` on redo. All cases check malformed-input refusal, import cancellation, original IGES hash, one new revision, retained earlier programs, exact imported-body measurements and theme changes retaining the same canvas, camera and revision. Home project-creation cancellation leaves the project list unchanged when comparing ready catalog rows before and after cancellation. Native save cancellation is additionally checked in RU dark. Eight import/export screenshots were visually inspected in both themes and languages.
 
 Detailed check results and CI are recorded in PR #50. This module does not declare all M4 complete; no installer or release is produced by this task.
 

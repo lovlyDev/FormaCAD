@@ -24,7 +24,7 @@ A linear radius law does not imply circular cross-sections in transverse planes;
 
 ## Windows native acceptance
 
-Built client with embedded assets (http://tauri.localhost), original IPC, host and OCCT: RU/EN × dark/light — 4/4 PASS, no IPC substitution or unhandled JavaScript errors. Script: scripts/acceptance/variable-fillet-native.mjs; isolated temporary profile, fixtures created through standard commands, visible thumbnail publication before baseline reads.
+Built client with embedded assets (http://tauri.localhost), original IPC, host and OCCT: RU/EN × dark/light — 4/4 PASS, no IPC substitution or unhandled JavaScript errors. Script: scripts/acceptance/variable-fillet-native.mjs; isolated temporary profile, fixtures created through standard commands, [immediate reads after publication](modeling-ii.md).
 
 On a 40×20×10 mm box the actual mouse-selected edge is box-edge:z:xmax:ymin. Exact endpoints: (20, −10, 0) and (20, −10, 10) mm.
 

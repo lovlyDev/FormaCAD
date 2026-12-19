@@ -6,6 +6,7 @@
  * Creates fixture projects and changes locale/theme in that isolated profile.
  * Does not replace invoke, install IPC mocks, build installers or publish artifacts.
  */
+import { verifyPublication } from "./managedSnapshot.mjs";
 import fs from "node:fs";
 import { foregroundPixels } from "./canvasPixels.mjs";
 import path from "node:path";
@@ -14,7 +15,7 @@ import { chromium,expect as baseExpect } from "@playwright/test";
 const expect=baseExpect.configure({timeout:30000});
 const endpoint=process.argv[2],output=process.argv[3];
 if(process.env.FORMA_NATIVE_ACCEPTANCE!=="isolated"||endpoint!=="http://127.0.0.1:9336"||!output)throw Error("Use the owned M4 loopback endpoint and output path");
-const report={ipcMocked:false,setup:"real native commands with one-use grants; baseline waits for visible dashboard thumbnail; no failed IPC retries",cases:[],errors:[]};
+const report={ipcMocked:false,setup:"real native commands with one-use grants; immediate inspection, catalog and snapshot reads; no failed IPC retries",cases:[],errors:[]};
 let browser,page;
 const invoke=(command,args={})=>page.evaluate(({command,args})=>window.__TAURI_INTERNALS__.invoke(command,args),{command,args});
 const literal=mm=>({kind:"literal",mm});
@@ -25,9 +26,7 @@ async function seed(name,document){ name += " "+randomUUID().slice(0,8);
  const id=await invoke("request_permission",{projectId:project.id,action:"modify_project",detail:"Owned M4 acceptance baseline"});
  await invoke("resolve_permission",{id,allow:true});
  const created=await invoke("apply_program",{projectId:project.id,program:JSON.stringify(document),prompt:"M4 acceptance baseline",expectedRevision:null});
- // Wait for the visible result of the background metadata write, without retrying any failed IPC.
- await expect(page.locator(".project-card").filter({has:page.locator(".project-card-info > button").filter({hasText:created.name})}).locator(".project-art img")).toBeVisible();
- return created;
+ return verifyPublication(invoke,created);
 }
 async function home(){if(await page.locator(".viewer-area").count())await page.locator("button.brand").click();await expect(page.locator(".dashboard")).toBeVisible();}
 async function openProject(project){
@@ -52,7 +51,7 @@ async function openProject(project){
   report.inputChecks??=[];
   report.inputChecks.push({projectId:project.id,hover:true,wheelChangesCamera:true});
 }
-async function projectById(id){return (await invoke("list_projects")).find(p=>p.id===id);}
+const projectById=id=>invoke("read_project_snapshot",{id});
 async function menu(label,ru){await page.getByRole("menuitem",{name:ru?"Инструменты":"Tools",exact:true}).click();await page.getByRole("menuitem",{name:label,exact:true}).click();}
 try{
  browser=await chromium.connectOverCDP(endpoint);

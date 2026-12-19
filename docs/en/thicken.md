@@ -42,7 +42,7 @@ Validation: 278 Rust lib PASS / 2 existing ignored; real host/worker transaction
 
 Selection accepts one face with supported exact topology provenance. Face sets and free shells are not accepted. Imported or rebuilt geometry without that provenance disables the command; a triangle ordinal never substitutes for a CAD reference. OCCT may reject self-intersections and excessive inward offsets. New result surfaces do not receive automatically rebound named roles. Thickness is entered in the dialog; a dedicated F9 editor is not added.
 
-Concurrent storage read issues remain tracked in [Issue #32](https://github.com/lovlyDev/FormaCAD/issues/32#issuecomment-6825300767). Acceptance after thumbnail setup does not establish a read-after-write fix.
+Earlier concurrent storage read failures are documented in [Issue #32](https://github.com/lovlyDev/FormaCAD/issues/32#issuecomment-6825300767). The [read check](modeling-ii.md) now runs immediately after publication.
 
 ## Fractional thickness
 
