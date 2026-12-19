@@ -98,4 +98,10 @@ The [guide](variable-fillet.md) covers the separate C++/Rust/UI modules, explici
 
 ## IGES
 
-The [exchange guide](iges.md) describes explicit revision-based import, exact export, limits and round-trip validation. Built-app acceptance passed 4/4: existing-project replacement and a new project's first revision, the real Windows save dialog, measurements, rollback and undo/redo. The remaining M4 modules are still pending.
+The [exchange guide](iges.md) describes explicit revision-based import, exact export, limits and round-trip validation. Built-app acceptance passed 4/4: existing-project replacement and a new project's first revision, the real Windows save dialog, measurements, rollback and undo/redo.
+
+## Appearance and glTF 2.0
+
+Select a body, press N in the viewport and open Item. Adjust base color, metalness and roughness. The first edit sets all three values for every standard material on a uniquely named body. Use Restore original material to reset. GLB export writes the finish on a mesh copy without selection or X-ray effects. Geometry and history stay intact.
+
+Preferences are local per managed project and revision. Folder projects keep them only during the current opening. Switch themes and inspect the GLB pbrMetallicRoughness fields to verify.

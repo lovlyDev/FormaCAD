@@ -1,4 +1,11 @@
 {
+  "Appearance (PBR)": "Appearance (PBR)",
+  "Base color": "Base color",
+  "Metalness": "Metalness",
+  "Roughness": "Roughness",
+  "Restore original material": "Restore original material",
+  "PBR requires a unique body with standard materials.": "PBR requires a unique body with standard materials.",
+  "Changing a control applies all three values to this revision and GLB export.": "Changing a control applies all three values to this revision and GLB export.",
   "EXTRUDE_FACE_FAILED": "The selected face could not be extruded by that distance.",
   "CHAMFER_FAILED": "The chamfer could not be built at that distance.",
   "SHELL_FAILED": "The shell could not be built with these openings and wall thickness.",

@@ -52,6 +52,7 @@ import {
 import { ProjectAccessNotice } from "../features/project-access/ProjectAccessNotice";
 import {useWorkspaceSourceAccess} from "../features/project-sources/useWorkspaceSourceAccess";
 import {managedActionSource} from "../features/project-sources/sourceAction";
+import {Appearance,useFinishes} from "../features/appearance/Appearance";
 import {useSourcePreference} from "../features/project-sources/useSourcePreference";
 import { ProjectFilesPanel } from "../features/project-files/ProjectFilesPanel";
 import { ModelHistoryControls } from "../features/project-history/ModelHistoryControls";
@@ -267,6 +268,7 @@ export default function App() {
   const revision = project?.revisions.find(
     (r) => r.id === project.currentRevision,
   );
+  const finishes = useFinishes(`${stateKey}.pbr.${revision?.id}`,sourceBinding);
   const committedScene = useCommittedScene(project, revision,sourceBinding);
   const loadingModel = committedScene.loading;
   const emptyScene = useMemo(() => new THREE.Group(), []);
@@ -1265,7 +1267,7 @@ export default function App() {
             projectId={project.id}
             slots={{
               viewport3d: (
-                <ModelViewport
+                <Appearance.Provider value={finishes}><ModelViewport
                   projectId={project.id}
                   object={object}
                   before={before}
@@ -1314,7 +1316,7 @@ export default function App() {
                       );
                     })
                   }
-                />
+                /></Appearance.Provider>
               ),
               outliner: (
                 <Outliner
@@ -2052,7 +2054,7 @@ export default function App() {
                 }
                 setNotice(t("STEP exported to {{value0}}", { value0: path }));
               } else {
-                const blob = await exportMesh(object, format, bodyId);
+                const blob = await exportMesh(object, format, bodyId, finishes[0]);
                 if (!target.isCurrent()) return;
                 if (native) {
                   const path = await saveMesh(project.id, name, blob);

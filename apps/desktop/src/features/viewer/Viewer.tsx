@@ -246,7 +246,7 @@ export default function Viewer({
           <span className="tiny-dot" /> {t("mm")}
         </span>
       </div>
-      {sidebarOpen && !comparison && (
+      {sidebarOpen && interactive && !comparison && (
         <ViewportSidebar
           object={object}
           selected={selected}

@@ -1,4 +1,11 @@
 {
+  "Appearance (PBR)": "Оформление (PBR)",
+  "Base color": "Базовый цвет",
+  "Metalness": "Металличность",
+  "Roughness": "Шероховатость",
+  "Restore original material": "Вернуть исходный материал",
+  "PBR requires a unique body with standard materials.": "Для PBR нужно однозначно определяемое тело со стандартными материалами.",
+  "Changing a control applies all three values to this revision and GLB export.": "Изменение любого параметра применяет все три значения к этому виду ревизии и экспорту GLB.",
   "EXTRUDE_FACE_FAILED": "Не удалось вытянуть выбранную грань на это расстояние.",
   "CHAMFER_FAILED": "Не удалось построить фаску с этим отступом.",
   "SHELL_FAILED": "Не удалось построить оболочку с этими проёмами и толщиной стенки.",
