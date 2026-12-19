@@ -1,3 +1,4 @@
+import {AppearanceEditor} from "../appearance/Appearance";
 import { useState } from "react";
 import type * as THREE from "three";
 import { t, number } from "../../i18n";
@@ -56,7 +57,7 @@ export function ViewportSidebar({
                     </dd>
                   </div>
                 ))}
-              </dl>
+              </dl><AppearanceEditor object={object} id={node.name}/>
             </>
           ) : (
             <p>{t("No selection")}</p>

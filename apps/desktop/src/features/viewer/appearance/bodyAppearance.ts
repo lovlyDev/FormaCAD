@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RenderMode } from "../renderMode";
 import { getSectionPlane } from "../sections/sectionClipping";
+import {bodyMeshes,finishFor,paint,type Finishes} from "../../appearance/pbr";
 const sources = new WeakMap<THREE.Material, THREE.Material>();
 
 /** Export clones share material references: replace display clones before any exporter awaits. */
@@ -13,7 +14,8 @@ export function restoreExportAppearance(object: THREE.Object3D) {
 }
 
 /** Display materials are owned clones. Source materials and geometry stay untouched. */
-export function applyBodyAppearance(object: THREE.Group, mode: RenderMode, selected: string | null, light: boolean, also: readonly string[] = []) {
+export function applyBodyAppearance(object: THREE.Group, mode: RenderMode, selected: string | null, light: boolean, also: readonly string[] = [], values: Finishes = {}) {
+  const bodies=bodyMeshes(object);
   const owned: { mesh: THREE.Mesh; original: THREE.Material | THREE.Material[]; clones: THREE.Material[]; order: number }[] = [];
   object.traverse(node => {
     if (!(node instanceof THREE.Mesh) || node.userData.formaSelectionOverlay) return;
@@ -35,7 +37,9 @@ export function applyBodyAppearance(object: THREE.Group, mode: RenderMode, selec
       if (mode === "xray") material.side = THREE.DoubleSide;
       if (material instanceof THREE.MeshStandardMaterial) {
         material.wireframe = mode === "wireframe";
-        if (focused) material.color.set(light ? "#7c3aed" : "#a78bfa");
+        const finish = bodies.get(node.name)===node ? finishFor(values,node.name) : undefined;
+        paint(material,finish);
+        if (focused && !finish) material.color.set(light ? "#7c3aed" : "#a78bfa");
       }
       return material;
     });

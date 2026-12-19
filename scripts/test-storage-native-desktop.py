@@ -14,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
+from storage_managed_split import verify_managed_split
+
 
 DRIVER = "http://127.0.0.1:4444"
 
@@ -269,6 +271,7 @@ def verify(binary, folder):
         redo_revision = inspect_geometry(route, redone, 80)
         assert redo_revision["id"] not in (first_revision, revision, undo_revision["id"])
         assert redo_revision["parent"] == undo_revision["id"]
+        verify_managed_split(route, invoke, program(40))
 
 
 def main():
