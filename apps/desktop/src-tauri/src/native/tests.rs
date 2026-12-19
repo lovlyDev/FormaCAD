@@ -1,6 +1,22 @@
 //! Direct CXX geometry/STEP round-trip and explicit owned temporary cleanup.
 use super::*;
 
+// A temporary Windows sharing violation can outlive the OCCT shapes. Retry
+// only removal of the test-owned file, and propagate any persistent error.
+#[cfg(windows)]
+fn remove_step_fixture(path: &std::path::Path) -> std::io::Result<()> {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    for delay_ms in [10, 20, 40, 80, 160, 320] {
+        match std::fs::remove_file(path) {
+            Err(error) if error.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+            }
+            result => return result,
+        }
+    }
+    std::fs::remove_file(path)
+}
+
 #[test]
 fn cxx_bridge_builds_valid_brep() {
     let directory = tempfile::tempdir().unwrap();
@@ -25,6 +41,8 @@ fn cxx_bridge_builds_valid_brep() {
         assert!((imported.volume_mm3() - cut.volume_mm3()).abs() < 0.01);
         assert!(path.is_file());
     }
+    #[cfg(windows)]
+    remove_step_fixture(&path).expect("owned STEP file must be released");
     // Drop every native shape before checking cleanup. close surfaces failures;
     // unlike TempDir's destructor, it does not silently ignore cleanup errors.
     directory

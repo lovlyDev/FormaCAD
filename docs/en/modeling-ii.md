@@ -12,6 +12,8 @@ The six scripts use a [shared check](../../scripts/acceptance/managedSnapshot.mj
 
 For FCP1 the [folder storage test](../../apps/desktop/src-tauri/src/project_repository/sqlite_folder/session/apply/tests/m4_roundtrip.rs) submits commands using the original snapshot and folder grant. For each of the five edits it checks revision count, undo, reopening, redo and the saved STEP geometry through OCCT. Storage native consumers runs this backend test with FORMA_FOLDER_TEST_WORKER. Managed M4 dialogs have no folder write authority. IGES exchange is available in managed projects only. Folder export uses CADPACK.
 
+On Windows the CXX test checks removal of its own temporary STEP file and directory after releasing OCCT objects. Only sharing violation 32 triggers file removal retries with up to 630 ms of total backoff. Persistent locks and other errors fail the test. Application reads and writes are unchanged.
+
 ## Modules and acceptance
 
 Separate modules cover split, thicken, mirror features, offset profile, variable fillet, IGES, PBR/glTF appearance, geometry table, history timeline, saved views and smart selection. Each feature needs the actual C++/Rust, staged Command API and UI route, bilingual documentation, measurements, BREP validation, exchange round-trip where applicable and transaction rollback.

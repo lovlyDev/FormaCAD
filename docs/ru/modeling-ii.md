@@ -12,6 +12,8 @@
 
 Для FCP1 [тест папочного хранилища](../../apps/desktop/src-tauri/src/project_repository/sqlite_folder/session/apply/tests/m4_roundtrip.rs) передаёт команды через исходный снимок и разрешение папки. Для каждой из пяти операций он проверяет число ревизий, Undo, повторное открытие, Redo и геометрию сохранённого STEP через OCCT. Тест запускает Storage native consumers с FORMA_FOLDER_TEST_WORKER. Это проверка backend. Диалоги M4 для управляемого проекта не получают право записи в папку. Обмен IGES доступен только в управляемом проекте, экспорт папки использует CADPACK.
 
+В Windows тест CXX после освобождения объектов OCCT проверяет удаление собственного временного STEP и каталога. Только при ошибке совместного доступа 32 тест повторяет удаление файла с суммарной паузой до 630 мс. Постоянная блокировка и другие ошибки завершают тест с ошибкой. Поведение приложения при записи и чтении не меняется.
+
 ## Границы и последовательность
 
 Отдельные модули: split, thicken, mirror features, offset profile, variable fillet, IGES, appearance/PBR/glTF, geometry table, history timeline, saved views и развитие smart selection. Каждая возможность проходит C++/Rust → Command API/staged-транзакцию → UI → RU/EN документацию → измерения, BREP-проверку и обмен.
