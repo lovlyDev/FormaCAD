@@ -1,4 +1,9 @@
 {
+  "Revision timeline": "Шкала ревизий",
+  "Revision link unavailable": "Связь ревизий недоступна",
+  "Parent revision": "Родительская ревизия",
+  "Child revision": "Дочерняя ревизия",
+  "Show revision actions": "К действиям ревизии",
   "Find similar bodies": "Найти похожие тела",
   "Match CAD face and edge counts": "Сравнить количество граней и рёбер CAD",
   "XYZ size tolerance (mm)": "Допуск габаритов XYZ (мм)",

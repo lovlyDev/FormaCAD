@@ -1,4 +1,9 @@
 {
+  "Revision timeline": "Revision timeline",
+  "Revision link unavailable": "Revision link unavailable",
+  "Parent revision": "Parent revision",
+  "Child revision": "Child revision",
+  "Show revision actions": "Show revision actions",
   "Find similar bodies": "Find similar bodies",
   "Match CAD face and edge counts": "Match CAD face and edge counts",
   "XYZ size tolerance (mm)": "XYZ size tolerance (mm)",

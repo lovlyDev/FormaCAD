@@ -113,3 +113,7 @@ Press N → Geometry. Filter by part of a name, click Triangles to sort descendi
 ## Smart body selection
 
 In N → Geometry pick a seed and expand Find similar bodies. Set a per-axis tolerance for world bounds or compare CAD face and edge counts. Equal counts cannot establish shape identity. The search respects the table filter and excludes hidden, locked and ambiguous bodies and missing topology when comparing counts. Review the list and click Select listed bodies. Check that editing criteria alone leaves the selection unchanged. The set stays in memory without editing history.
+
+## Revision timeline
+
+In History drag the slider in recorded order or follow parent and child links. The description and time come from project revisions. Missing or ambiguous links are unavailable. Show revision actions scrolls to the corresponding card. Comparison and restore remain explicit actions subject to Storage controls and restore confirmation. Verify that browsing leaves the current revision and model unchanged. The cursor lives in panel memory.
