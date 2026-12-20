@@ -1,4 +1,8 @@
 {
+  "Find similar bodies": "Find similar bodies",
+  "Match CAD face and edge counts": "Match CAD face and edge counts",
+  "XYZ size tolerance (mm)": "XYZ size tolerance (mm)",
+  "Select listed bodies": "Select listed bodies",
   "X × Y × Z": "X × Y × Z",
   "Filter bodies": "Filter bodies",
   "Mesh bounds in world coordinates (mm)": "Mesh bounds in world coordinates (mm)",

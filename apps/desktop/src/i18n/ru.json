@@ -1,4 +1,8 @@
 {
+  "Find similar bodies": "Найти похожие тела",
+  "Match CAD face and edge counts": "Сравнить количество граней и рёбер CAD",
+  "XYZ size tolerance (mm)": "Допуск габаритов XYZ (мм)",
+  "Select listed bodies": "Выделить перечисленные тела",
   "X × Y × Z": "X × Y × Z",
   "Filter bodies": "Фильтр тел",
   "Mesh bounds in world coordinates (mm)": "Габариты сетки в мировых координатах (мм)",

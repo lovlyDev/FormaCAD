@@ -1,3 +1,4 @@
+import {BodyMatches} from "../selection/smart-select/BodyMatches";
 import { useState, useMemo } from "react";
 import type { Group } from "three";
 import { t, number } from "../../i18n";
@@ -33,7 +34,7 @@ export function GeometryTable({
           onChange={(e) => filter(e.target.value)}
         />
       </label>
-      <table>
+      <BodyMatches rows={visible} onBody={onBody}/><table>
         <caption>{t("Mesh bounds in world coordinates (mm)")}</caption>
         <thead>
           <tr>
