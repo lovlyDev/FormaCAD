@@ -1,3 +1,5 @@
+import {GeometryTable} from "../geometry-table/GeometryTable";
+import {AppearanceEditor} from "../appearance/Appearance";
 import { useState } from "react";
 import type * as THREE from "three";
 import { t, number } from "../../i18n";
@@ -7,11 +9,15 @@ import "./viewportSidebar.css";
 export function ViewportSidebar({
   object,
   selected,
+  savedViews,
+  onBody,
   onFit,
   onReset,
 }: {
   object: THREE.Group;
   selected: string | null;
+  savedViews:React.ReactNode;
+  onBody:()=>void;
   onFit: () => void;
   onReset: () => void;
 }) {
@@ -20,7 +26,7 @@ export function ViewportSidebar({
   return (
     <aside className="viewport-sidebar" aria-label={t("Viewport sidebar")}>
       <div role="tablist" aria-label={t("Viewport sidebar tabs")}>
-        {["item", "view", "plugins"].map((value) => (
+        {["item", "view", "geometry", "plugins"].map((value) => (
           <button
             key={value}
             role="tab"
@@ -31,11 +37,11 @@ export function ViewportSidebar({
               ? t("Item")
               : value === "view"
                 ? t("View")
-                : t("Plugins")}
+                : value==="geometry"?t("Geometry"):t("Plugins")}
           </button>
         ))}
       </div>
-      {tab === "item" ? (
+      {tab==="geometry"?<GeometryTable object={object} onBody={onBody}/>:tab === "item" ? (
         <div className="workspace-content-list">
           {node ? (
             <>
@@ -56,7 +62,7 @@ export function ViewportSidebar({
                     </dd>
                   </div>
                 ))}
-              </dl>
+              </dl><AppearanceEditor object={object} id={node.name}/>
             </>
           ) : (
             <p>{t("No selection")}</p>
@@ -66,6 +72,7 @@ export function ViewportSidebar({
         <div className="workspace-content-list">
           <Button onClick={onFit}>{t("Fit model")}</Button>
           <Button onClick={onReset}>{t("Reset camera")}</Button>
+          {savedViews}
         </div>
       ) : (
         <div className="workspace-content-list">

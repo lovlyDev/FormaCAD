@@ -108,6 +108,8 @@ jobs:
           test -x "$FORMA_FOLDER_TEST_WORKER"
           cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --release --locked --target x86_64-unknown-linux-gnu --features native-occt --lib project_repository::sqlite_folder::session::apply::tests::real_worker_folder_roundtrip -- --ignored --exact --nocapture 2>&1 | tee storage-native-evidence/folder-cad-roundtrip.log
           grep -F 'test result: ok. 1 passed; 0 failed;' storage-native-evidence/folder-cad-roundtrip.log
+          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --release --locked --target x86_64-unknown-linux-gnu --features native-occt --lib project_repository::sqlite_folder::session::apply::tests::m4_roundtrip::reopen_m4_geometry -- --ignored --exact --nocapture 2>&1 | tee storage-native-evidence/folder-m4-roundtrip.log
+          grep -F 'test result: ok. 1 passed; 0 failed;' storage-native-evidence/folder-m4-roundtrip.log
       - name: Execute public folder host API with the real CAD worker
         env:
           FORMA_OCCT_ROOT: ${{ github.workspace }}/.local/occt-install-unix-x86_64-unknown-linux-gnu
@@ -228,6 +230,7 @@ jobs:
           test -x "${binary%/*}/forma-cad-worker"
           LC_ALL=C.UTF-8 NO_AT_BRIDGE=0 xvfb-run -a dbus-run-session -- /usr/bin/python3 scripts/test-storage-native-desktop.py "$binary" 2>&1 | tee storage-native-evidence/native-desktop.log
           grep -Fx 'FORMA_NATIVE_STORAGE_DESKTOP_OK' storage-native-evidence/native-desktop.log
+          grep -Fx 'FORMA_M4_MANAGED_SPLIT_OK' storage-native-evidence/native-desktop.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,9 +4,11 @@ import * as THREE from "three";
 import { persist, readState } from "../../lib/persistence";
 
 export function SmoothZoom({
+  cancel,
   sensitivity = 1,
   zoomToCursor = false,
 }: {
+  cancel?: React.RefObject<boolean>;
   sensitivity?: number;
   zoomToCursor?: boolean;
 }) {
@@ -66,6 +68,11 @@ export function SmoothZoom({
     };
   }, [gl, camera, controls, sensitivity, zoomToCursor]);
   useFrame((_, delta) => {
+    if (cancel?.current) {
+      cancel.current = false;
+      pending.current = 0;
+      anchor.current = null;
+    }
     if (!controls || Math.abs(pending.current) < 0.00001) return;
     const step = pending.current * (1 - Math.exp(-10 * Math.min(delta, 0.05)));
     pending.current -= step;

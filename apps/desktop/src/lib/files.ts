@@ -43,10 +43,12 @@ export async function readFile(file: File): Promise<ProjectFile> {
   };
 }
 export {loadModel} from "./modelLoader";
+import {paintExport,type Finishes} from "../features/appearance/pbr";
 export async function exportMesh(
   object: THREE.Group,
   format: string,
   bodyId: string | null = null,
+  finishes: Finishes = {},
 ): Promise<Blob> {
   object.updateMatrixWorld(true);
   const exportObject = bodyId ? isolateExportBody(object, bodyId) : object.clone(true);
@@ -71,6 +73,7 @@ export async function exportMesh(
     const { GLTFExporter } =
       await import("three/examples/jsm/exporters/GLTFExporter.js");
     const exported = exportObject.clone(true);
+    paintExport(exported,finishes);
     exported.scale.multiplyScalar(0.001);
     exported.position.multiplyScalar(0.001);
     exported.updateMatrixWorld(true);

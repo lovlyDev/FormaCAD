@@ -278,7 +278,13 @@ fn repeated_imports_select_first_matching_step_descriptor_once() {
 }
 
 #[cfg(feature = "native-worker-client")]
-async fn check_geometry(session: &FolderSession, expected_width: f64, worker: &Path) {
+mod m4_roundtrip;
+
+#[cfg(feature = "native-worker-client")]
+async fn saved_properties(
+    session: &FolderSession,
+    worker: &Path,
+) -> crate::native::inspection::ExactProperties {
     let snapshot = session.capture().await.unwrap();
     let revision = snapshot
         .project()
@@ -302,6 +308,13 @@ async fn check_geometry(session: &FolderSession, expected_width: f64, worker: &P
     )
     .await
     .unwrap();
+    session.recheck(&snapshot).await.unwrap();
+    properties
+}
+
+#[cfg(feature = "native-worker-client")]
+async fn check_geometry(session: &FolderSession, expected_width: f64, worker: &Path) {
+    let properties = saved_properties(session, worker).await;
     assert!((properties.volume_mm3 - expected_width * 20.0 * 10.0).abs() < 1e-6);
     for (actual, expected) in properties
         .bounds_mm
@@ -310,7 +323,6 @@ async fn check_geometry(session: &FolderSession, expected_width: f64, worker: &P
     {
         assert!((actual - expected).abs() < 1e-6);
     }
-    session.recheck(&snapshot).await.unwrap();
 }
 
 #[cfg(feature = "native-worker-client")]

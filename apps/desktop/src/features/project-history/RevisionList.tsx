@@ -1,3 +1,4 @@
+import {HistoryTimeline} from "../history-timeline/HistoryTimeline";
 import { GitBranch, Undo2 } from "lucide-react";
 import { t, getLocale } from "../../i18n";
 import type { Project, Revision } from "../../types";
@@ -17,6 +18,7 @@ export function RevisionList({
 }) {
   return (
     <div className="revision-list">
+      <HistoryTimeline key={project.id} project={project}/>
       {[...project.revisions].reverse().map((revision, index) => (
         <div
           id={`revision-${revision.id}`}

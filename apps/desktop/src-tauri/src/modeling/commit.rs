@@ -3,6 +3,59 @@ use crate::{
     core::{AppState, Result},
     models::Project,
 };
+#[cfg(feature = "native-worker-client")]
+use std::sync::atomic::AtomicBool;
+
+#[cfg(feature = "native-worker-client")]
+pub(crate) struct CommitMetadata {
+    pub job: String,
+    pub program: String,
+    pub prompt: String,
+    pub amend: Option<crate::project_history::AmendCapture>,
+}
+
+/// Staged managed imports use the same normalized candidate and persistence
+/// route as the shared orchestrator. This does not authorize folder writes.
+#[cfg(feature = "native-worker-client")]
+pub(crate) async fn commit(
+    state: &AppState,
+    project: Project,
+    model: super::build::GeneratedModel,
+    metadata: CommitMetadata,
+    cancel: &AtomicBool,
+) -> Result<Project> {
+    let CommitMetadata {
+        job,
+        program,
+        prompt,
+        amend,
+    } = metadata;
+    let before = amend.as_ref().map(|_| project.clone());
+    let history = if amend.is_some() {
+        Some(crate::project_history::load_state(&state.pool, &project).await?)
+    } else {
+        None
+    };
+    let prepared = super::prepared_change::prepare(
+        project,
+        model,
+        job,
+        program,
+        prompt,
+        chrono::Utc::now().to_rfc3339(),
+        cancel,
+    )?;
+    let context = amend
+        .as_ref()
+        .zip(before.as_ref())
+        .zip(history.as_ref())
+        .map(|((capture, before), history)| AmendContext {
+            before,
+            history,
+            capture,
+        });
+    persist_prepared(state, prepared, context).await
+}
 
 pub(super) fn program_for_revision(
     program: &str,

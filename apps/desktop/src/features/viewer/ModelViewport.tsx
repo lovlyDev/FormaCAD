@@ -11,6 +11,7 @@ import { Button } from "../../components/ui";
 import { t } from "../../i18n";
 import type { VisibilityAction } from "../visibility/visibilityModel";
 import type { ConfirmEdit } from "./interaction/useViewportInteraction";
+import {Appearance} from "../appearance/Appearance";
 const Viewer = lazy(() => import("./Viewer"));
 class ViewerBoundary extends Component<
   { children: ReactNode },
@@ -94,12 +95,12 @@ export function ModelViewport({
             }
           >
             {before && (
-              <Viewer
+              <Appearance.Provider value={[{},()=>{}]}><Viewer
                 key="comparison"
                 object={before}
                 comparison
                 onScreenshot={onScreenshot}
-              />
+              /></Appearance.Provider>
             )}
             <Viewer
               key="current"
