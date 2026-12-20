@@ -270,7 +270,7 @@ export default function App() {
     (r) => r.id === project.currentRevision,
   );
   const finishes = useFinishes(`${stateKey}.pbr.${revision?.id}`,sourceBinding);
-  const committedScene = useCommittedScene(project, revision,sourceBinding);
+  const committedScene = useCommittedScene(project, revision, sourceBinding, projectAccess.checking);
   const loadingModel = committedScene.loading;
   const emptyScene = useMemo(() => new THREE.Group(), []);
   const generatedFiles = new Set(

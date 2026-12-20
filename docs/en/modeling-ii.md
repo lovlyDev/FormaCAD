@@ -108,6 +108,8 @@ Preferences are local per managed project and revision. Folder projects keep the
 
 ## Geometry table
 
+When opening a managed project, the viewer waits for the access check to settle before reading the mesh, including in read-only mode. Acquiring access changes the Storage session. Waiting prevents that transition from invalidating the first preview read. A concurrent change still triggers snapshot validation and requires an explicit reload. Restart the app, open a saved model and verify that the geometry table appears on the first attempt.
+
 Press N → Geometry. Filter by part of a name, click Triangles to sort descending or click a name to select. Bounds are approximate and come from world-transformed preview vertices. Face and edge counts use CAD metadata. A dash indicates missing data. Hidden, unnamed and ambiguous rows cannot be selected. Check the body highlight and clear the filter. The table writes no project data.
 
 ## Smart body selection

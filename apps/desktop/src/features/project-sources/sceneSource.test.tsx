@@ -4,7 +4,7 @@ import * as THREE from "three";
 import {CommittedScene} from "../model-apply/committedScene";
 import {committedSelectionScene} from "../model-apply/committedSelectionScene";
 import {useCommittedScene} from "../model-apply/useCommittedScene";
-import {folderSource,refreshFolderSource,type ProjectSourceBinding} from "./sourceBinding";
+import {managedSource,folderSource,refreshFolderSource,type ProjectSourceBinding} from "./sourceBinding";
 import {newProject} from "../../stores/workspace";
 import {defaults,type Project} from "../../types";
 const mock=vi.hoisted(()=>({load:vi.fn()}));
@@ -62,4 +62,23 @@ it("restarts pending asset IO with the new commit without accepting the older ob
   view.rerender(<Host project={{...project,name:"metadata"}} binding={refreshFolderSource(first,ref("first","new-commit"))}/>);
   await waitFor(()=>expect(view.getByTestId("scene")).toHaveTextContent(fresh.uuid));await act(async()=>{finish(late);await Promise.resolve();});
   expect(mock.load.mock.calls[1][2]).toEqual(ref("first","new-commit"));expect(view.getByTestId("scene")).toHaveTextContent(fresh.uuid);view.unmount();
+});
+
+it("waits for managed access and reads only the opening still active when it settles", async () => {
+  const project = fixture();
+  const first = managedSource(project.id), second = managedSource(project.id);
+  const object = new THREE.Group();
+  mock.load.mockResolvedValueOnce(object);
+  function Opening({ binding, checking }: { binding: ProjectSourceBinding; checking: boolean }) {
+    const scene = useCommittedScene(project, project.revisions[0], binding, checking);
+    return <div data-testid="opening">{scene.loading ? "pending" : scene.object?.uuid}</div>;
+  }
+  const view = render(<Opening binding={first} checking />);
+  view.rerender(<Opening binding={second} checking />);
+  expect(view.getByTestId("opening")).toHaveTextContent("pending");
+  expect(mock.load).not.toHaveBeenCalled();
+  view.rerender(<Opening binding={second} checking={false} />);
+  await waitFor(() => expect(view.getByTestId("opening")).toHaveTextContent(object.uuid));
+  expect(mock.load).toHaveBeenCalledTimes(1);
+  view.unmount();
 });

@@ -11,7 +11,7 @@ import { committedSelectionScene } from "./committedSelectionScene";
 import { isDatumOnlyProgram } from "../add-menu/datum/datumModel";
 
 /** Geometry never falls back to a parameter primitive while a committed file loads or fails. */
-export function useCommittedScene(project: Project | null, revision: Revision | undefined, sourceBinding?:ProjectSourceBinding|null) {
+export function useCommittedScene(project: Project | null, revision: Revision | undefined, sourceBinding?:ProjectSourceBinding|null, accessPending = false) {
   const sourceReady=sourceBinding===undefined||!!sourceBinding&&sourceBinding.projectId===project?.id;
   const sourceOpeningId=sourceReady?sourceBinding?.openingId:undefined;
   const folder=sourceReady&&project&&sourceBinding?sourceRefFor(sourceBinding,project.id):undefined;
@@ -31,6 +31,9 @@ export function useCommittedScene(project: Project | null, revision: Revision | 
   request.current = { sceneRead,identity, file, folder, source: revision?.source, previewName: revision?.preview };
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    // Acquiring managed access rotates the read epoch. Start the attachment
+    // read only after acquisition settles, including a read-only result.
+    if (accessPending) return;
     const captured = request.current;
     void scene.load(captured.identity, async () => {
       if (!captured.file || !captured.identity) throw new Error("MODEL_PREVIEW_MISSING");
@@ -39,7 +42,7 @@ export function useCommittedScene(project: Project | null, revision: Revision | 
       object.userData.formaNativeCadPreview ||= captured.file.name === captured.previewName && /\.st(e)?p$/i.test(captured.source ?? "");
       return object;
     });
-  }, [key, retry, scene,project,folder?.commitId]);
+  }, [key, retry, scene,project,folder?.commitId,accessPending]);
   // Model/section restore borrowed source materials in passive effect cleanups.
   // Release ownership only after the entire passive cleanup batch has finished.
   useEffect(() => { queueMicrotask(() => scene.releaseRetired()); }, [scene, snapshot]);
