@@ -1,3 +1,4 @@
+import {capture,restorePose,type Pose} from "../saved-views/cameraViews";
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useBounds } from "@react-three/drei";
@@ -10,6 +11,7 @@ import { fitOrthographicBox } from "./fitOrthographicBox";
 /** Framed while the model has no geometry yet: a 100 mm cube on the origin. */
 const EMPTY_FRAME = new THREE.Box3(new THREE.Vector3(-50, -50, -50), new THREE.Vector3(50, 50, 50));
 export function CameraControl({
+  liveView, requestedView,
   preset,
   fit,
   reset,
@@ -19,6 +21,7 @@ export function CameraControl({
   appliedPreset,
   fitBox = null,
 }: {
+  liveView:RefObject<Pose|null>; requestedView:RefObject<Pose|null>;
   preset: string;
   fit: number;
   reset: number;
@@ -104,6 +107,11 @@ export function CameraControl({
       controls.update();
       appliedPreset.current = preset;
     }
+    if(requestedView.current && restorePose(camera,controls.target,requestedView.current)){
+      requestedView.current=null;
+      controls.update();
+    }
+    liveView.current=capture(camera,controls.target);
     const snapshot = JSON.stringify({
       position: camera.position.toArray().map(roundCamera),
       quaternion: camera.quaternion.toArray().map(roundCamera),

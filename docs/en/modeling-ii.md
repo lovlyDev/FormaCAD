@@ -117,3 +117,7 @@ In N → Geometry pick a seed and expand Find similar bodies. Set a per-axis tol
 ## Revision timeline
 
 In History drag the slider in recorded order or follow parent and child links. The description and time come from project revisions. Missing or ambiguous links are unavailable. Show revision actions scrolls to the corresponding card. Comparison and restore remain explicit actions subject to Storage controls and restore confirmation. Verify that browsing leaves the current revision and model unchanged. The cursor lives in panel memory.
+
+## Saved views
+
+Under N → View enter a unique name and click Save camera. Orbit or zoom, then click the name to return. Remove view deletes the entry. Check both projections. The camera controller restores projection, position, up vector, orbit target and zoom. The view does not snapshot revisions, visibility or sections. The list is local to the managed project or in memory until a folder project closes. It is excluded from CADPACK.

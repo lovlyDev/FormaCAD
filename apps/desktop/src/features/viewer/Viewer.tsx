@@ -44,6 +44,8 @@ import { useWorkspace } from "../../stores/workspace";
 import { SmoothZoom, Playback, hasMotion } from "./Playback";
 import { measurement, type MeasureKind } from "../../lib/measurement";
 import { Model } from "./Model";
+import {SavedViews,useViews} from "../saved-views/SavedViews";
+import type {Pose} from "../saved-views/cameraViews";
 import { CameraControl, type OrbitHandle } from "./CameraControl";
 import { Capture } from "./Capture";
 import { ViewportCaptureDialog } from "./capture/ViewportCaptureDialog";
@@ -105,6 +107,10 @@ export default function Viewer({
 }) {
   const projectId = useWorkspace((s) => s.project?.id ?? "empty");
   const viewKey = `forma.ui.project.${projectId}.view.${comparison ? "comparison" : "main"}`;
+  const views=useViews(viewKey);
+  const liveView=useRef<Pose|null>(null);
+  const cancelZoom=useRef(false);
+  const requestedView=useRef<Pose|null>(null);
   const navigation = useNavigationPreferences();
   const [toolbarOpen, setToolbarOpen] = usePersistentState(
     `${viewKey}.toolbarOpen`,
@@ -247,7 +253,11 @@ export default function Viewer({
         </span>
       </div>
       {sidebarOpen && interactive && !comparison && (
-        <ViewportSidebar onBody={()=>{setMeasure(false);setSelectionMode("body");}}
+        <ViewportSidebar savedViews={<SavedViews state={views} live={liveView} restore={pose=>{
+            cancelZoom.current=true;
+            requestedView.current=pose;
+            setOrtho(pose.ortho);
+          }}/>} onBody={()=>{setMeasure(false);setSelectionMode("body");}}
           object={object}
           selected={selected}
           onFit={() => setFit((value) => value + 1)}
@@ -493,7 +503,7 @@ export default function Viewer({
                 addPoint({ id: -Date.now(), point: p, exact: false });
             }}
           />
-          <CameraControl
+          <CameraControl liveView={liveView} requestedView={requestedView}
             storageKey={`${viewKey}.camera${ortho ? ".orthographic" : ""}`}
             preset={preset}
             fit={fit}
@@ -574,7 +584,7 @@ export default function Viewer({
             hideNegativeAxes
           />
         </GizmoHelper>
-        <SmoothZoom
+        <SmoothZoom cancel={cancelZoom}
           sensitivity={navigation.zoomSpeed}
           zoomToCursor={navigation.zoomCursor}
         />

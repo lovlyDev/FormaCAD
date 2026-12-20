@@ -9,12 +9,14 @@ import "./viewportSidebar.css";
 export function ViewportSidebar({
   object,
   selected,
+  savedViews,
   onBody,
   onFit,
   onReset,
 }: {
   object: THREE.Group;
   selected: string | null;
+  savedViews:React.ReactNode;
   onBody:()=>void;
   onFit: () => void;
   onReset: () => void;
@@ -70,6 +72,7 @@ export function ViewportSidebar({
         <div className="workspace-content-list">
           <Button onClick={onFit}>{t("Fit model")}</Button>
           <Button onClick={onReset}>{t("Reset camera")}</Button>
+          {savedViews}
         </div>
       ) : (
         <div className="workspace-content-list">
