@@ -50,6 +50,12 @@ fn wasmparser_is_core_module(wasm: &[u8]) -> bool {
 /// Check imports against permissions and exports against contributions.
 pub fn check(surface: &Surface, manifest: &Manifest, granted: &PermissionSet) -> Result<()> {
     let api = manifest.api_version()?;
+    if api.0 != 0 {
+        return Err(PluginError::package(
+            "PLUGIN_API_UNSUPPORTED",
+            "Runtime v1 is unavailable",
+        ));
+    }
     for import in &surface.imports {
         let interface = contract_interface(import).ok_or_else(|| forbidden(import))?;
         let requirement = import_requirement(interface).map_err(|_| forbidden(import))?;

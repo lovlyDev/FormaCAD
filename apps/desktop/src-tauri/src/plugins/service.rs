@@ -436,6 +436,12 @@ impl PluginService {
             );
         }
         let manifest = self.store.manifest(id, &installed.active, APP_VERSION)?;
+        if manifest.api == "1.0" {
+            return Err(PluginError::package(
+                "PLUGIN_API_UNSUPPORTED",
+                "Runtime v1 is unavailable",
+            ));
+        }
         let accepted = permissions::parse_all(&installed.accepted_permissions)?;
         let granted: PermissionSet = manifest
             .permission_set()?

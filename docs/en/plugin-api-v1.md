@@ -27,3 +27,7 @@ From the repository root run `wasm-tools component wit docs/plugin-api/wit/v1`. 
 ## Compatibility with 0.1 and 0.2
 
 Both minors use the same ABI and keep api at 0.1 in the call context. Declare 0.2 in the manifest for viewport.capture. Installation checks import versions and permissions. Changing the minor alone grants no extra rights. The released_component_runs_unchanged_under_both_manifest_minors test installs the unchanged simple-gear WASM in two temporary profiles and checks the call results.
+
+## Manifest 1.0
+
+Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.json) and [example](../schemas/plugin-manifest-v1.example.json). Set api to 1.0. Give each feature an integer schemaVersion from 1 to 65535 and declare migration when exporting a migration. The contributes section accepts up to 32 tools and 16 each of jobs, overlays and events. IDs must be unique within each list. The selection-changed topic requires selection.read. Validation grants no permissions and writes no project data.

@@ -80,6 +80,20 @@ pub struct Contributes {
     pub panels: Vec<Panel>,
     #[serde(default)]
     pub settings: Vec<FormField>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<Contribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub jobs: Vec<Contribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub overlays: Vec<Contribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Subscription>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Subscription {
+    pub id: String,
+    pub topic: String,
 }
 
 /// A feature or a command.
@@ -93,6 +107,10 @@ pub struct Contribution {
     /// Commands only: `always`, `model` or `selection`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_version: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub migration: Option<bool>,
     #[serde(default)]
     pub params: Vec<FormField>,
 }
@@ -117,6 +135,8 @@ pub struct Panel {
     pub location: String,
 }
 
+mod v1;
+
 fn validator() -> &'static jsonschema::Validator {
     static VALIDATOR: OnceLock<jsonschema::Validator> = OnceLock::new();
     VALIDATOR.get_or_init(|| {
@@ -134,7 +154,12 @@ pub fn parse(bytes: &[u8], app_version: &str) -> Result<Manifest> {
     let text = std::str::from_utf8(bytes).map_err(|_| invalid("manifest.json is not UTF-8"))?;
     let value: serde_json::Value =
         serde_json::from_str(text).map_err(|error| invalid(format!("manifest.json: {error}")))?;
-    let errors: Vec<String> = validator()
+    let schema = if value["api"] == "1.0" {
+        v1::validator()
+    } else {
+        validator()
+    };
+    let errors: Vec<String> = schema
         .iter_errors(&value)
         .take(5)
         .map(|error| format!("{} {}", error.instance_path(), error))
@@ -169,7 +194,7 @@ impl Manifest {
 
     fn check(&self, app_version: &str) -> Result<()> {
         let api = self.api_version()?;
-        if !super::runtime::compat_v0::supports(api) {
+        if self.api != "1.0" && !super::runtime::compat_v0::supports(api) {
             return Err(PluginError::package(
                 "PLUGIN_API_UNSUPPORTED",
                 format!(
@@ -214,10 +239,21 @@ impl Manifest {
             "exporter",
         )?;
         unique(c.panels.iter().map(|f| f.id.as_str()).collect(), "panel")?;
+        for (items, kind) in [
+            (&c.tools, "tool"),
+            (&c.jobs, "job"),
+            (&c.overlays, "overlay"),
+        ] {
+            unique(items.iter().map(|x| x.id.as_str()).collect(), kind)?;
+        }
+        unique(c.events.iter().map(|x| x.id.as_str()).collect(), "event")?;
         for form in c
             .features
             .iter()
             .chain(&c.commands)
+            .chain(&c.tools)
+            .chain(&c.overlays)
+            .chain(&c.jobs)
             .map(|item| &item.params)
             .chain(
                 c.importers
@@ -238,6 +274,11 @@ impl Manifest {
             }
             Ok(())
         };
+        need(
+            c.events.iter().any(|e| e.topic == "selection-changed"),
+            Permission::SelectionRead,
+            "selection-changed",
+        )?;
         need(!c.features.is_empty(), Permission::ModelWrite, "features")?;
         // Commands without `model.write` may only return an empty plan
         // (checked in `PluginService::plan`), e.g. to record a video.
