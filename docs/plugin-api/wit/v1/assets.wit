@@ -1,0 +1,5 @@
+/// No permission. Reads a file from the plugin's own installed package,
+/// for example `assets/table.json` or `locales/ru.json`.
+interface assets {
+    read: func(path: string) -> result<list<u8>, string>;
+}

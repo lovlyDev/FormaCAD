@@ -1,0 +1,17 @@
+package formacad:plugin@1.0.0;
+
+/// Shared types. No permission.
+interface types {
+    /// Error returned by a plugin export. Shown to the user as a plugin error,
+    /// never as a CAD error. `code` is a stable SCREAMING_SNAKE_CASE identifier.
+    record plugin-error {
+        code: string,
+        message: string,
+    }
+
+    enum level {
+        info,
+        warning,
+        error,
+    }
+}

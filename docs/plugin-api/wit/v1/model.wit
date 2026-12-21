@@ -1,0 +1,6 @@
+/// Permission `model.read`.
+interface model {
+    /// CAD IR v2 document of the current project revision as JSON.
+    /// Errors when the project has no CAD IR v2 revision.
+    document: func() -> result<string, string>;
+}

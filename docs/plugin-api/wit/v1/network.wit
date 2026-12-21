@@ -1,0 +1,19 @@
+/// Permission `network:<host>`. HTTPS only, and only to hosts that are
+/// declared as `network:<host>` permissions. No redirects, 15 s timeout,
+/// response body up to 10 MB.
+interface network {
+    record request {
+        method: string,
+        url: string,
+        headers: list<tuple<string, string>>,
+        body: option<list<u8>>,
+    }
+
+    record response {
+        status: u16,
+        headers: list<tuple<string, string>>,
+        body: list<u8>,
+    }
+
+    fetch: func(request: request) -> result<response, string>;
+}

@@ -1,0 +1,7 @@
+/// Permission `notifications`. Messages are shown by CAD after the call ends,
+/// labelled with the plugin name. At most 5 notifications per call.
+interface notifications {
+    use types.{level};
+
+    notify: func(level: level, message: string);
+}

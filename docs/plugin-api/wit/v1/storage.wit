@@ -1,0 +1,8 @@
+/// Permission `storage`. Private key-value storage inside the CAD profile,
+/// at most 10 MB per plugin in total. Keys: 1–128 bytes of `[A-Za-z0-9._-]`.
+interface storage {
+    get: func(key: string) -> option<list<u8>>;
+    set: func(key: string, value: list<u8>) -> result<_, string>;
+    remove: func(key: string);
+    keys: func() -> list<string>;
+}

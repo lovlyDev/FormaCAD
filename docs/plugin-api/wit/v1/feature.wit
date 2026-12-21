@@ -1,0 +1,11 @@
+/// Export for `contributes.features`. Requires `model.write`.
+interface feature {
+    use types.{plugin-error};
+
+    /// `params-json`: object with the values of the feature form.
+    /// `context-json`: `{"api":"1.0","locale":"ru","revisionId":"…"|null,
+    ///   "idPrefix":"p_…_","settings":{…}}`.
+    /// Returns a JSON array of Command API commands (`add_feature`,
+    /// `add_body`, `add_parameter`, …). New IDs must start with `idPrefix`.
+    build: func(feature-id: string, params-json: string, context-json: string) -> result<string, plugin-error>;
+}
