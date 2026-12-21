@@ -169,7 +169,7 @@ impl Manifest {
 
     fn check(&self, app_version: &str) -> Result<()> {
         let api = self.api_version()?;
-        if api.0 != HOST_API.0 || api.1 > HOST_API.1 {
+        if !super::runtime::compat_v0::supports(api) {
             return Err(PluginError::package(
                 "PLUGIN_API_UNSUPPORTED",
                 format!(

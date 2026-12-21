@@ -1,13 +1,14 @@
 //! Wasmtime execution: one fresh component instance per call, with fuel,
 //! a 256 MB memory cap and an epoch-based wall-clock timeout. A trap, a
 //! timeout or a resource limit ends only that call and becomes a plugin error.
+pub mod compat_v0;
 pub mod host;
 
 use super::{
     error::{PluginError, Result},
     permissions::PermissionSet,
-    wasm_check::export_name,
 };
+use compat_v0::export_name;
 use host::HostState;
 use std::{
     collections::HashMap,

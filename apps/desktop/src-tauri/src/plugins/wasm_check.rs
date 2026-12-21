@@ -5,21 +5,12 @@
 use super::{
     error::{PluginError, Result},
     manifest::Manifest,
-    permissions::{import_requirement, interface_since, PermissionSet, WIT_PACKAGE, WIT_VERSION},
+    permissions::{import_requirement, PermissionSet},
+    runtime::compat_v0::{
+        contract_interface, export_name, interface_since, WIT_PACKAGE, WIT_VERSION,
+    },
 };
 use wasmtime::{component::Component, Engine};
-
-/// Interface name inside the contract: `formacad:plugin/model@0.1.0` → `model`.
-pub fn contract_interface(name: &str) -> Option<&str> {
-    name.strip_prefix(WIT_PACKAGE)?
-        .strip_prefix('/')?
-        .strip_suffix(WIT_VERSION)?
-        .strip_suffix('@')
-}
-
-pub fn export_name(interface: &str) -> String {
-    format!("{WIT_PACKAGE}/{interface}@{WIT_VERSION}")
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Surface {

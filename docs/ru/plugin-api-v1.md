@@ -23,3 +23,7 @@
 ## Проверка
 
 Из корня репозитория запустите `wasm-tools component wit docs/plugin-api/wit/v1`. Тест `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::contract_tests` проверяет обе версии пакета и обратное чтение бинарного WIT. Порядок установки выпущенных плагинов описан в [руководстве](plugins.md).
+
+## Совместимость 0.1 и 0.2
+
+Обе версии используют один ABI и поле api со значением 0.1 в контексте вызова. В манифесте укажите 0.2 для viewport.capture. При установке проверяются версия импорта и объявленные права. Смена минорной версии сама по себе не даёт новых прав. Тест released_component_runs_unchanged_under_both_manifest_minors устанавливает неизменённый WASM simple-gear в два временных профиля и проверяет результат вызова.

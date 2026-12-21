@@ -23,3 +23,7 @@ Use UTF-8 JSON, millimetres and degrees. Errors carry a stable code and message.
 ## Verification
 
 From the repository root run `wasm-tools component wit docs/plugin-api/wit/v1`. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::contract_tests` to resolve both package versions and decode their binary WIT. See the [installation guide](plugins.md) for released plugins.
+
+## Compatibility with 0.1 and 0.2
+
+Both minors use the same ABI and keep api at 0.1 in the call context. Declare 0.2 in the manifest for viewport.capture. Installation checks import versions and permissions. Changing the minor alone grants no extra rights. The released_component_runs_unchanged_under_both_manifest_minors test installs the unchanged simple-gear WASM in two temporary profiles and checks the call results.
