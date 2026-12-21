@@ -46,10 +46,12 @@ fn versioned_worlds_are_disjoint_and_complete() {
         for name in ["migration", "tool", "overlay", "events", "job"] {
             assert_eq!(names.contains(&name), version == "1.0.0", "{name}");
         }
-        let bytes = wit_component::encode(&resolve, package).unwrap();
-        assert!(matches!(
-            wit_component::decode(&bytes).unwrap(),
-            wit_component::DecodedWasm::WitPackage(..)
-        ));
+        for canonical_names in [false, true] {
+            let bytes = wit_component::encode(&resolve, package, canonical_names).unwrap();
+            assert!(matches!(
+                wit_component::decode(&bytes).unwrap(),
+                wit_component::DecodedWasm::WitPackage(..)
+            ));
+        }
     }
 }
