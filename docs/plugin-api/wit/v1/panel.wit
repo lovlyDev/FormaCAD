@@ -1,0 +1,10 @@
+/// Export for `contributes.panels`. No extra permission.
+interface panel {
+    use types.{plugin-error};
+
+    /// Returns a declarative view as JSON:
+    /// `{"blocks":[{"type":"text","text":"…"},
+    ///   {"type":"form","fields":[<form field>…],"submit":{"command":"<command id>","label":"…"}}]}`.
+    /// CAD renders it with its own components; HTML is never interpreted.
+    render: func(panel-id: string, context-json: string) -> result<string, plugin-error>;
+}

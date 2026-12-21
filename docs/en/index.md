@@ -35,6 +35,7 @@ These guides describe the consolidated 1.2.6 candidate and its limits. Final pac
 ## For developers
 
 - [Plugin platform](plugin-platform.md): specification of the `.cadplugin` format, `manifest.json`, permissions, the host interface, GitHub publishing and the `plugins.formacad.ru` catalog.
+- [Plugin API 1.0](plugin-api-v1.md)
 - [Plugin author guide](plugin-authoring.md): project layout, building a WASM component, manifest, checks and GitHub releases.
 - [Architecture](architecture.md): React, Rust, worker, and CAD kernel boundaries.
 - [Code map and data flows](internals.md): modules and the model-edit path.

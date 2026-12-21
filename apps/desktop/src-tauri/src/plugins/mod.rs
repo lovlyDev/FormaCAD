@@ -4,6 +4,8 @@
 pub mod apply;
 pub mod capture;
 pub mod catalog;
+#[cfg(test)]
+mod contract_tests;
 pub mod error;
 pub mod forms;
 pub mod ipc;

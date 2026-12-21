@@ -1,0 +1,11 @@
+/// Export for `contributes.commands`. Changing the model requires
+/// `model.write`; a command without it may only return an empty `commands`
+/// array, for example to notify or to record a video.
+interface command {
+    use types.{plugin-error};
+
+    /// Same context as `feature.build`. Returns
+    /// `{"message":"…","commands":[…]}`; an empty `commands` array means
+    /// "nothing to change" (for example a command that only notifies).
+    run: func(command-id: string, params-json: string, context-json: string) -> result<string, plugin-error>;
+}

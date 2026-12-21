@@ -1,0 +1,5 @@
+/// Explicit project upgrade. Returns parameters only, never commands or files.
+interface migration {
+    use types.{plugin-error};
+    migrate: func(feature-id: string, from-version: string, params-json: string, context-json: string) -> result<string, plugin-error>;
+}

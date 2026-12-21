@@ -1,0 +1,33 @@
+# Plugin API 1.0
+
+The [M5 WIT directory](../plugin-api/wit/v1) defines the developer contract. Installation and execution of 1.0 packages require separate manifest and runtime support. Released 0.1 and 0.2 packages keep the [original contract](../plugin-api/wit/formacad-plugin.wit) named `formacad:plugin@0.1.0`. Importing viewport requires at least 0.2 and viewport.capture.
+
+## Call boundary
+
+Target `formacad:plugin@1.0.0`. The host world describes imports. The plugin world shows all exports. Select only the interfaces you need. The application grants permissions. Imports alone grant no rights. Project IDs and file paths cannot replace user consent.
+
+| Export | Result |
+|---|---|
+| feature.build, importer.import-file | JSON array of CAD commands |
+| command.run | Message and commands. Without model.write the array must be empty |
+| exporter.export-file | Bytes for the host to save |
+| panel.render | Declarative panel description |
+| migration.migrate | Replacement parameters for an explicit feature upgrade |
+| tool.handle | Begin, update, confirm and cancel. Only confirmation can propose model changes |
+| overlay.draw | Theme-aware segments in millimetres |
+| events.receive | Project opening, revision or selection notifications |
+| job.step | Checkpoint for the next step or completed result |
+
+Use UTF-8 JSON, millimetres and degrees. Errors carry a stable code and message. The host checks commands and the revision before committing changes in one transaction. Loading the contract leaves documents untouched and triggers no migration.
+
+## Verification
+
+From the repository root run `wasm-tools component wit docs/plugin-api/wit/v1`. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::contract_tests` to resolve both package versions and decode their binary WIT. See the [installation guide](plugins.md) for released plugins.
+
+## Compatibility with 0.1 and 0.2
+
+Both minors use the same ABI and keep api at 0.1 in the call context. Declare 0.2 in the manifest for viewport.capture. Installation checks import versions and permissions. Changing the minor alone grants no extra rights. The released_component_runs_unchanged_under_both_manifest_minors test installs the unchanged simple-gear WASM in two temporary profiles and checks the call results.
+
+## Manifest 1.0
+
+Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.json) and [example](../schemas/plugin-manifest-v1.example.json). Set api to 1.0. Give each feature an integer schemaVersion from 1 to 65535 and declare migration when exporting a migration. The contributes section accepts up to 32 tools and 16 each of jobs, overlays and events. IDs must be unique within each list. The selection-changed topic requires selection.read. Validation grants no permissions and writes no project data.

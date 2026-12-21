@@ -77,6 +77,26 @@ fn input(locale: &str) -> CallInput {
 }
 
 #[test]
+fn released_component_runs_unchanged_under_both_manifest_minors() {
+    for api in ["0.1", "0.2"] {
+        let (_dir, service) = service();
+        let package = repack(EXAMPLE, |m| m["api"] = json!(api), None);
+        install(&service, &package);
+        let plan = service
+            .plan(
+                "simple-gear",
+                PlanKind::Feature,
+                "simpleGear",
+                &json!({"teeth":8,"bore":6}),
+                &input("en"),
+            )
+            .unwrap();
+        assert_eq!(plan.commands.len(), 23);
+        assert_eq!(plan.report.notices.len(), 1);
+    }
+}
+
+#[test]
 fn example_installs_builds_an_operation_and_uninstalls() {
     let (_dir, service) = service();
     let preview = service.prepare(EXAMPLE, Source::File).unwrap();

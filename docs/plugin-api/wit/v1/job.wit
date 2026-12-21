@@ -1,0 +1,6 @@
+/// The host owns job identity and can cancel between bounded steps.
+interface job {
+    use types.{plugin-error};
+    variant progress { pending(string), complete(string) }
+    step: func(job-id: string, params-json: string, checkpoint: option<string>, context-json: string) -> result<progress, plugin-error>;
+}

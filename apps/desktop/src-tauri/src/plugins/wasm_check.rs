@@ -5,21 +5,12 @@
 use super::{
     error::{PluginError, Result},
     manifest::Manifest,
-    permissions::{import_requirement, interface_since, PermissionSet, WIT_PACKAGE, WIT_VERSION},
+    permissions::{import_requirement, PermissionSet},
+    runtime::compat_v0::{
+        contract_interface, export_name, interface_since, WIT_PACKAGE, WIT_VERSION,
+    },
 };
 use wasmtime::{component::Component, Engine};
-
-/// Interface name inside the contract: `formacad:plugin/model@0.1.0` → `model`.
-pub fn contract_interface(name: &str) -> Option<&str> {
-    name.strip_prefix(WIT_PACKAGE)?
-        .strip_prefix('/')?
-        .strip_suffix(WIT_VERSION)?
-        .strip_suffix('@')
-}
-
-pub fn export_name(interface: &str) -> String {
-    format!("{WIT_PACKAGE}/{interface}@{WIT_VERSION}")
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Surface {
@@ -59,6 +50,12 @@ fn wasmparser_is_core_module(wasm: &[u8]) -> bool {
 /// Check imports against permissions and exports against contributions.
 pub fn check(surface: &Surface, manifest: &Manifest, granted: &PermissionSet) -> Result<()> {
     let api = manifest.api_version()?;
+    if api.0 != 0 {
+        return Err(PluginError::package(
+            "PLUGIN_API_UNSUPPORTED",
+            "Runtime v1 is unavailable",
+        ));
+    }
     for import in &surface.imports {
         let interface = contract_interface(import).ok_or_else(|| forbidden(import))?;
         let requirement = import_requirement(interface).map_err(|_| forbidden(import))?;
