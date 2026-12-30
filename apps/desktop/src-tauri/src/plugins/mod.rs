@@ -27,6 +27,7 @@ pub(crate) mod persistence;
 pub mod registry;
 pub mod runtime;
 pub mod service;
+pub mod snapshot;
 #[cfg(test)]
 mod tests;
 pub mod wasm_check;

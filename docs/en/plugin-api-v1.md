@@ -36,7 +36,7 @@ Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.js
 
 Install the package in the plugin manager, review permissions and enable it. For a 1.0 manifest the host selects interfaces ending in @1.0.0 and sends api 1.0 in the context. Installation checks imports against permissions and verifies the declared exports. Calls link only granted imports. WASI is unavailable.
 
-Commands, feature builds, imports, exports and panels can run. For migrations, tools, overlays, events and jobs the host checks for the declared exports but does not invoke them yet.
+Commands, feature builds, imports, exports and panels can run. For overlays, events and jobs the host checks for the declared exports but does not invoke them yet.
 
 Each call uses a fresh Wasmtime instance. Default limits are 256 MiB of memory, 10 seconds and 5,000,000,000 fuel units. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::tests` to check recording requests, version and permission rejection, and resource exhaustion.
 
@@ -54,6 +54,14 @@ Opening a project never installs packages or runs migrations. The revision store
 
 Install and activate a newer package. In the same feature form, choose the upgrade action for the desired instance instead of creating another instance. Check the target version and confirm the project edit. The upgrade uses saved values instead of new feature inputs. Schema changes require migration.migrate. It receives the contribution ID, previous package version, parameters and context. Its JSON object result must pass form validation. The host builds again with the original prefix. Feature and parameter IDs and external references must remain stable. Changes to the expansion structure, downgrades and invalid geometry cannot be published.
 
-The previous revision retains the original inputs and geometry for recovery via Undo. A folder project uses a one-time decision bound to the window, source and saved state. Plugin input comes only from that snapshot within the granted permissions. This folder route does not yet support arbitrary plugin commands or plugin file operations.
+The previous revision retains the original inputs and geometry for recovery via Undo. A folder project uses a one-time decision bound to the window, source and saved state. Plugin input comes only from that snapshot within the granted permissions. The folder route also supports model changes by commands and tools. Plugin file operations are not yet available there.
 
 Checks include the explicit_upgrade_preserves_old_revision_and_requires_stable_ids Rust test and plugin-upgrade.spec.ts in Playwright for both locales and themes.
+
+## Tools and context actions
+
+Choose a tool in the palette or plugin menu. For tools or commands with when set to selection, open the feature tree context menu with a right click or Shift+F10. The selected feature ID is exposed through selection.current with selection.read permission.
+
+The tool.handle arguments are the tool ID, phase, form JSON and context. Return an object with message and commands. The begin, update and cancel phases must return an empty command array and cannot request video capture. The dialog waits for a current response after each input change. Apply runs confirm through the standard project edit approval. Commands require model.write. Each phase uses a fresh instance. Keep inputs in the form and do not rely on WASM memory surviving between calls.
+
+Checks include tool_only_returns_commands_on_confirmation and plugin-tool.spec.ts.

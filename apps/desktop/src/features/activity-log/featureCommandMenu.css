@@ -1,5 +1,7 @@
 .feature-command-menu {
   position: fixed;
+  max-height: 60vh;
+  overflow-y: auto;
   z-index: 40;
   padding: 4px;
   background: var(--panel);

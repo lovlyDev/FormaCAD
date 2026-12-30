@@ -100,14 +100,14 @@ export function PluginHost({
     const prompt = target.upgrade ? t("Upgrade {{value0}} to {{value1}}", {value0: target.upgrade.operationId, value1: target.upgrade.targetVersion}) : t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
     const {setProject, sourceBinding} = useWorkspace.getState();
     if (sourceBinding?.kind === "folder") {
-      if (target.kind !== "feature") {
+      if (target.kind === "export" || target.kind === "import") {
         fail(t("PLUGIN_FOLDER_UNAVAILABLE"));
         return;
       }
       void folderPlugin(pluginRequest({
-        project: base, pluginId: target.plugin.manifest.id, kind: "feature",
+        project: base, pluginId: target.plugin.manifest.id, kind: target.kind === "tool" ? {tool: "confirm"} : target.kind,
         contributionId: target.contributionId, params: values, prompt,
-        selection: selectionForPlugins(), upgrade: target.upgrade,
+        selection: target.selection ?? selectionForPlugins(), upgrade: target.upgrade,
       })).catch((error: unknown) => fail(errorText(error)));
       return;
     }
@@ -140,11 +140,11 @@ export function PluginHost({
                 upgrade: target.upgrade,
                 project: base,
                 pluginId: target.plugin.manifest.id,
-                kind: target.kind === "command" ? "command" : "feature",
+                kind: target.kind === "tool" ? {tool: "confirm"} : target.kind === "command" ? "command" : "feature",
                 contributionId: target.contributionId,
                 params: values,
                 prompt,
-                selection: selectionForPlugins(),
+                selection: target.selection ?? selectionForPlugins(),
               });
         if (!outcome) return;
         if (outcome.project) setProject(outcome.project);

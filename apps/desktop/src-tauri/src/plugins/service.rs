@@ -558,6 +558,7 @@ impl PluginService {
         let list = match kind {
             PlanKind::Feature => &manifest.contributes.features,
             PlanKind::Command => &manifest.contributes.commands,
+            PlanKind::Tool(_) => &manifest.contributes.tools,
         };
         let contribution = list
             .iter()
@@ -578,10 +579,18 @@ impl PluginService {
         let interface = match kind {
             PlanKind::Feature => ("feature", "build"),
             PlanKind::Command => ("command", "run"),
+            PlanKind::Tool(_) => ("tool", "handle"),
         };
         let setup = self.setup(&installed, &manifest, granted, input);
         let package_sha256 = setup.sha256.clone();
         let result = self.runtime().call(setup, |store, instance| {
+            if let PlanKind::Tool(phase) = kind {
+                return runtime::v1::tool::handle(
+                    store,
+                    instance,
+                    (contribution_id, phase, &params_json, &context),
+                );
+            }
             runtime::call_strings(
                 store,
                 instance,
@@ -602,7 +611,7 @@ impl PluginService {
         let (output, report) = result?;
         let (message, commands) = match kind {
             PlanKind::Feature => (None, parse_commands(id, &output)?),
-            PlanKind::Command => {
+            PlanKind::Command | PlanKind::Tool(_) => {
                 #[derive(serde::Deserialize)]
                 #[serde(deny_unknown_fields)]
                 struct CommandPlan {
@@ -623,6 +632,12 @@ impl PluginService {
                 )
             }
         };
+        if kind.preview() && (!commands.is_empty() || report.capture.is_some()) {
+            return Err(output_invalid(
+                id,
+                "Only confirmation may return commands or capture".into(),
+            ));
+        }
         if !commands.is_empty() && !granted_write {
             return Err(output_invalid(
                 id,
@@ -809,6 +824,13 @@ impl PluginService {
 pub enum PlanKind {
     Feature,
     Command,
+    Tool(runtime::v1::tool::Phase),
+}
+
+impl PlanKind {
+    pub fn preview(self) -> bool {
+        matches!(self,Self::Tool(phase) if phase!=runtime::v1::tool::Phase::Confirm)
+    }
 }
 
 fn not_installed(id: &str) -> PluginError {

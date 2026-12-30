@@ -48,6 +48,7 @@ export interface PluginManifest {
   api: string;
   permissions: string[];
   contributes: {
+    tools?: Contribution[];
     features: Contribution[];
     commands: Contribution[];
     importers: FormatContribution[];
@@ -134,7 +135,8 @@ export function pluginRequest(request: {
   upgrade?: { operationId: string; targetVersion: string };
   project: Project;
   pluginId: string;
-  kind: "feature" | "command";
+  kind: "feature" | "command" | {tool: "begin" | "update" | "confirm" | "cancel"};
+  source?: {sourceId: string; commitId: string};
   contributionId: string;
   params: Record<string, FieldValue>;
   prompt: string;
@@ -142,6 +144,7 @@ export function pluginRequest(request: {
 }) {
   return {
       upgrade: request.upgrade,
+      source: request.source,
       projectId: request.project.id,
       pluginId: request.pluginId,
       kind: request.kind,

@@ -15,7 +15,10 @@ fn prepare(original: &crate::models::Project, intent: Intent) -> Result<WriteInt
         Intent::Plugin { request, service } => {
             if request.project_id != original.id
                 || request.expected_revision != original.current_revision
-                || request.kind != crate::plugins::service::PlanKind::Feature
+                || request.kind.preview()
+                || request.source.is_some()
+                || (request.upgrade.is_some()
+                    && request.kind != crate::plugins::service::PlanKind::Feature)
                 || request.params.to_string().len() > 60_000
                 || request.prompt.len() > 16_000
             {

@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import type { InstallPreview, PluginSummary } from "./api";
 
-export type RunKind = "feature" | "command" | "import" | "export";
+export type RunKind = "tool" | "feature" | "command" | "import" | "export";
 
 export interface RunTarget {
   plugin: PluginSummary;
   kind: RunKind;
   contributionId: string;
+  selection?: unknown[];
   upgrade?: { operationId: string; targetVersion: string };
 }
 

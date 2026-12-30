@@ -3,6 +3,7 @@ use super::super::permissions::{Permission, PermissionSet};
 use super::host::{formacad::plugin::*, HostState};
 use wasmtime::component::Linker;
 
+pub mod tool;
 pub const VERSION: &str = "1.0.0";
 pub fn name(interface: &str) -> String {
     format!("formacad:plugin/{interface}@{VERSION}")

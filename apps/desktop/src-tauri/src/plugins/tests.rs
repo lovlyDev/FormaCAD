@@ -316,12 +316,17 @@ fn component_exporting(
     }
     let package = resolve.push_str("test.wit", world).unwrap();
     let world = resolve.select_world(&[package], Some("test")).unwrap();
+    let params = if export.starts_with("tool@") {
+        "i32 i32 i32 i32 i32 i32 i32"
+    } else {
+        "i32 i32 i32 i32 i32 i32"
+    };
     let mut module = wat::parse_str(format!(
         r#"(module
             {imports}
             (memory (export "memory") 1)
             (func (export "cabi_realloc") (param i32 i32 i32 i32) (result i32) i32.const 1024)
-            (func (export "formacad:plugin/{export}") (param i32 i32 i32 i32 i32 i32) (result i32) {body})
+            (func (export "formacad:plugin/{export}") (param {params}) (result i32) {body})
             (func (export "cabi_post_formacad:plugin/{export}") (param i32)))"#
     ))
     .unwrap();
@@ -608,4 +613,5 @@ fn check_command_without_write(api: &str, version: &str) {
     assert!(error.message.contains("model.write"), "{}", error.message);
 }
 
+mod tool;
 mod v1;

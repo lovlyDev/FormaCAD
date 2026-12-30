@@ -1,8 +1,5 @@
 //! A folder call receives only its already approved, captured snapshot.
-use super::{
-    ipc::RunRequest,
-    service::{CallInput, PluginService},
-};
+use super::{ipc::RunRequest, service::PluginService};
 use crate::{
     core::{AppError, Result},
     modeling::apply::ApplyRequest,
@@ -15,20 +12,7 @@ pub(crate) async fn prepare(
     request: RunRequest,
     service: Arc<PluginService>,
 ) -> Result<ApplyRequest> {
-    let input = CallInput {
-        locale: if request.locale == "en" { "en" } else { "ru" }.into(),
-        revision_id: project.current_revision.clone(),
-        document: project
-            .revisions
-            .iter()
-            .find(|r| Some(&r.id) == project.current_revision.as_ref())
-            .and_then(|r| r.program.clone())
-            .filter(|s| serde_json::from_str::<crate::cad_ir::Document>(s).is_ok()),
-        selection: request
-            .selection
-            .map(|s| s.to_string())
-            .filter(|s| s.len() <= 64 * 1024),
-    };
+    let input = super::snapshot::input(project, &request.locale, request.selection);
     let plan = tokio::task::spawn_blocking(move || {
         if let Some(upgrade) = request.upgrade {
             service.upgrade(

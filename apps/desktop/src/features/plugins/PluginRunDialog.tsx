@@ -4,13 +4,14 @@ import { Button, Modal } from "../../components/ui";
 import type { FieldValue, FormField } from "./api";
 import { formValid, PluginForm } from "./PluginForm";
 import { usePluginUi, type RunTarget } from "./pluginUi";
+import { ToolDialog } from "./ToolDialog";
 import { UpgradeActions } from "./UpgradeActions";
 import { initialValues, pluginText } from "./pluginText";
 
 export function contributionOf(target: RunTarget): { title: string; params: FormField[] } | null {
   const c = target.plugin.manifest.contributes;
   const list =
-    target.kind === "feature" ? c.features : target.kind === "command" ? c.commands : target.kind === "import" ? c.importers : c.exporters;
+    target.kind === "tool" ? c.tools ?? [] : target.kind === "feature" ? c.features : target.kind === "command" ? c.commands : target.kind === "import" ? c.importers : c.exporters;
   return list.find((item) => item.id === target.contributionId) ?? null;
 }
 
@@ -32,6 +33,9 @@ export function PluginRunDialog({
   if (!target || !contribution) return null;
   const translations = target.plugin.translations;
   const name = pluginText(translations, target.plugin.manifest.name);
+  if (target.kind === "tool") return <ToolDialog key={target.plugin.manifest.id + "/" + target.contributionId}
+    target={target} fields={contribution.params} title={pluginText(translations, contribution.title)}
+    disabled={disabled} close={() => close(null)} confirm={onRun} />;
   const action =
     target.kind === "import"
       ? t("Choose file…")

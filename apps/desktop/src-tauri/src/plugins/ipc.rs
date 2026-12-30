@@ -192,6 +192,7 @@ pub struct CaptureTicket {
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunRequest {
+    pub source: Option<super::snapshot::Source>,
     #[serde(default)]
     pub upgrade: Option<super::service::Upgrade>,
     pub project_id: String,
@@ -210,18 +211,33 @@ pub struct RunRequest {
 /// must have obtained the `modify_project` approval first (same as any edit).
 #[tauri::command]
 pub async fn plugins_run(
+    window: tauri::WebviewWindow,
+    sources: State<'_, crate::project_repository::window_sources::WindowSources>,
     request: RunRequest,
     plugins: State<'_, PluginState>,
     state: State<'_, AppState>,
     app: tauri::AppHandle,
 ) -> Result<RunOutcome> {
-    let (input, project) = super::apply::input(
-        &state,
-        Some(&request.project_id),
-        &request.locale,
-        request.selection,
-    )
-    .await?;
+    let (input, project) = if let Some(source) = request.source {
+        if !request.kind.preview() {
+            return Err(AppError::Invalid("PROJECT_SNAPSHOT_CHANGED".into()));
+        }
+        let project = source
+            .read(&sources, window.label(), &request.project_id)
+            .await?;
+        (
+            super::snapshot::input(&project, &request.locale, request.selection),
+            Some(project),
+        )
+    } else {
+        super::apply::input(
+            &state,
+            Some(&request.project_id),
+            &request.locale,
+            request.selection,
+        )
+        .await?
+    };
     let project = project.ok_or_else(|| AppError::Invalid("Project not found".into()))?;
     if input.revision_id != request.expected_revision {
         return Err(AppError::Invalid(

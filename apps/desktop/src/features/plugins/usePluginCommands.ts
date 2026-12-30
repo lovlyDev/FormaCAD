@@ -31,6 +31,7 @@ export function pluginPaletteCommands(plugins: PluginSummary[], close: () => voi
         },
       });
       return [
+        ...(c.tools ?? []).map(item => action("tool", item.id, item.title, "{{value0}}: tool {{value1}}")),
         ...c.features.map((item) => action("feature", item.id, item.title, "{{value0}}: {{value1}}")),
         ...c.commands.map((item) => action("command", item.id, item.title, "{{value0}}: {{value1}}")),
         ...c.importers.map((item) => action("import", item.id, item.title, "{{value0}}: import {{value1}}")),
