@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { InstallPreview, PluginSummary } from "./api";
 
-export type RunKind = "tool" | "feature" | "command" | "import" | "export";
+export type RunKind = "job" | "tool" | "feature" | "command" | "import" | "export";
 
 export interface RunTarget {
   plugin: PluginSummary;

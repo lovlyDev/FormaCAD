@@ -36,7 +36,7 @@ Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.js
 
 Install the package in the plugin manager, review permissions and enable it. For a 1.0 manifest the host selects interfaces ending in @1.0.0 and sends api 1.0 in the context. Installation checks imports against permissions and verifies the declared exports. Calls link only granted imports. WASI is unavailable.
 
-Commands, feature builds, imports, exports and panels can run. For events and jobs the host checks for the declared exports but does not invoke them yet.
+Commands, feature builds, imports, exports and panels can run. Additional interfaces are described below.
 
 Each call uses a fresh Wasmtime instance. Default limits are 256 MiB of memory, 10 seconds and 5,000,000,000 fuel units. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::tests` to check recording requests, version and permission rejection, and resource exhaustion.
 
@@ -73,3 +73,13 @@ Toggle a plugin overlay from the palette. Select it again to remove it. Only one
 The overlay.draw export receives the contribution ID, light or dark theme and JSON context. The host accepts up to 4096 segments in CAD millimetres. Each coordinate must be finite and at most one million in magnitude. The default color follows the theme. Optional files assets/overlays/<id>.light.wgsl and assets/overlays/<id>.dark.wgsl may contain exactly one constant like `const overlay_color = vec3f(0.1, 0.4, 0.8);` within 256 bytes. RGB components are decimal literals from 0 to 1. Executable WGSL is rejected. Resources are checked during installation and use.
 
 The overlay_draw_uses_theme_and_exact_active_version test exercises the component. Playwright plugin-overlay.spec.ts checks WebGL refresh and removal with mocked IPC.
+
+## Events and background jobs
+
+Specify subscription id and topic in contributes.events. The host calls events.receive for project-opened when opening a project, revision-changed on revision changes and selection-changed on selection changes. The last topic requires selection.read. Changes are coalesced with a 120 ms delay. Events cannot return CAD commands. Request notifications to display messages.
+
+Start a contributes.jobs entry from the palette, fill in the form and run it. The host shows the current step. One job may run per window. Cancellation takes effect between steps. Changing the opening or revision interrupts the job. The result is displayed as text without editing the model.
+
+The job.step arguments are the contribution ID, JSON parameters, optional checkpoint and context. Initially there is no checkpoint. Return pending with a string for the next step or complete with a result. Each string is limited to 64 KiB. The host keeps checkpoints in memory and checks the revision and source before each step. A job can take up to 128 steps and no new steps start after 120 seconds. Each step and event has Wasmtime limits of 2 seconds and 100 million fuel units. Interruption occurs at a WASM execution boundary.
+
+The background_job_continues_from_opaque_checkpoint and rejects_undeclared_event_topics tests call WASM. The jobs_bind_cancellation_to_window_and_ticket test checks cancellation isolation.

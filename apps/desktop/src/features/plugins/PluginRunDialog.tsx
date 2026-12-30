@@ -11,7 +11,7 @@ import { initialValues, pluginText } from "./pluginText";
 export function contributionOf(target: RunTarget): { title: string; params: FormField[] } | null {
   const c = target.plugin.manifest.contributes;
   const list =
-    target.kind === "tool" ? c.tools ?? [] : target.kind === "feature" ? c.features : target.kind === "command" ? c.commands : target.kind === "import" ? c.importers : c.exporters;
+    target.kind === "job" ? c.jobs ?? [] : target.kind === "tool" ? c.tools ?? [] : target.kind === "feature" ? c.features : target.kind === "command" ? c.commands : target.kind === "import" ? c.importers : c.exporters;
   return list.find((item) => item.id === target.contributionId) ?? null;
 }
 
@@ -41,7 +41,7 @@ export function PluginRunDialog({
       ? t("Choose file…")
       : target.kind === "export"
         ? t("Export…")
-        : target.kind === "command"
+        : target.kind === "command" || target.kind === "job"
           ? t("Run")
           : t("Build");
   return (

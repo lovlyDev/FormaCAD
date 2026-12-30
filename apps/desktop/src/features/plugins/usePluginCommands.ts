@@ -38,6 +38,7 @@ export function pluginPaletteCommands(plugins: PluginSummary[], close: () => voi
             pluginId: plugin.manifest.id, version: plugin.active, contributionId: item.id,
           }); },
         })),
+        ...(c.jobs ?? []).map(item => action("job", item.id, item.title, "{{value0}}: job {{value1}}")),
         ...(c.tools ?? []).map(item => action("tool", item.id, item.title, "{{value0}}: tool {{value1}}")),
         ...c.features.map((item) => action("feature", item.id, item.title, "{{value0}}: {{value1}}")),
         ...c.commands.map((item) => action("command", item.id, item.title, "{{value0}}: {{value1}}")),

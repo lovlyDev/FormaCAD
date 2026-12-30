@@ -50,6 +50,8 @@ export interface PluginManifest {
   contributes: {
     tools?: Contribution[];
     overlays?: Contribution[];
+    jobs?: Contribution[];
+    events?: { id: string; topic: "project-opened" | "revision-changed" | "selection-changed" }[];
     features: Contribution[];
     commands: Contribution[];
     importers: FormatContribution[];

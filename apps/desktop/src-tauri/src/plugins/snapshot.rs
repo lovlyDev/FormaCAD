@@ -1,7 +1,7 @@
 use super::service::CallInput;
 use crate::{core::Result, models::Project, project_repository::window_sources::WindowSources};
 
-#[derive(serde::Deserialize)]
+#[derive(Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Source {
     pub source_id: String,
@@ -30,7 +30,7 @@ pub fn input(project: &Project, locale: &str, selection: Option<serde_json::Valu
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GuestRequest {
     pub project_id: String,

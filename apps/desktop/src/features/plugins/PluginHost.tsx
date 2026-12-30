@@ -18,6 +18,9 @@ import {
   type Notice,
 } from "./api";
 import { OrbitCaptureDialog, type CaptureRequest } from "./capture/OrbitCaptureDialog";
+import { usePluginEvents } from "./usePluginEvents";
+import { JobStatus } from "./JobStatus";
+import { usePluginJob } from "./usePluginJob";
 import { usePluginOverlay } from "./overlayState";
 import { PluginInstallDialog } from "./PluginInstallDialog";
 import { PluginPanelDialog } from "./PluginPanelDialog";
@@ -60,6 +63,8 @@ export function PluginHost({
   /** Model shown in the 3D view, for `viewport.capture` recordings. */
   scene: () => THREE.Object3D | null;
 }) {
+  usePluginEvents(notify, fail);
+  const job = usePluginJob(notify,fail);
   const overlayError = usePluginOverlay(s => s.error);
   useEffect(() => {
     if (overlayError) {
@@ -107,6 +112,10 @@ export function PluginHost({
     const title = pluginText(target.plugin.translations, contribution.title);
     const prompt = target.upgrade ? t("Upgrade {{value0}} to {{value1}}", {value0: target.upgrade.operationId, value1: target.upgrade.targetVersion}) : t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
     const {setProject, sourceBinding} = useWorkspace.getState();
+    if (target.kind === "job") {
+      job.start(target, values, title, selectionForPlugins());
+      return;
+    }
     if (sourceBinding?.kind === "folder") {
       if (target.kind === "export" || target.kind === "import") {
         fail(t("PLUGIN_FOLDER_UNAVAILABLE"));
@@ -175,6 +184,7 @@ export function PluginHost({
 
   return (
     <>
+      {job.status && <JobStatus {...job.status} cancel={job.cancel} />}
       <PluginInstallDialog onInstalled={notify} />
       <PluginRunDialog disabled={disabled} onRun={run} />
       {capture && (

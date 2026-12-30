@@ -2,6 +2,7 @@
 //! in a Wasmtime sandbox, permissions, catalog links. Contract:
 //! `docs/ru/plugin-platform.md`, WIT: `docs/plugin-api/wit/formacad-plugin.wit`.
 pub mod apply;
+pub mod background;
 pub mod capture;
 pub mod catalog;
 #[cfg(test)]
@@ -38,6 +39,7 @@ use std::sync::{Arc, Mutex};
 /// Tauri-managed plugin state.
 pub struct PluginState {
     pub service: Arc<service::PluginService>,
+    pub jobs: background::Jobs,
     /// `formacad://` link received at start-up, waiting for the UI.
     pub pending_link: Mutex<Option<String>>,
     /// Videos requested through `viewport.record-orbit`, waiting for the UI.
@@ -48,6 +50,7 @@ impl PluginState {
     pub fn new(profile: &std::path::Path) -> Self {
         Self {
             service: Arc::new(service::PluginService::new(profile.join("plugins"))),
+            jobs: Default::default(),
             pending_link: Mutex::new(None),
             capture: capture::CaptureDesk::default(),
         }

@@ -12,7 +12,9 @@ use super::{
     runtime::{self, CallReport, CallSetup, Limits, Runtime},
     wasm_check,
 };
+mod background;
 mod overlay;
+pub use background::Progress;
 mod upgrade;
 use crate::cad_ir::Command;
 use serde::Serialize;
