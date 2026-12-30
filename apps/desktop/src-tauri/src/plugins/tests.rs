@@ -619,5 +619,6 @@ fn check_command_without_write(api: &str, version: &str) {
 
 mod background;
 mod overlay;
+mod sdk;
 mod tool;
 mod v1;

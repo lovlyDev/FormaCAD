@@ -83,3 +83,15 @@
 Вызов job.step получает идентификатор вклада, параметры JSON, необязательное промежуточное состояние и контекст. Сначала состояние отсутствует. Верните pending со строкой для следующего шага либо complete с результатом. Каждая строка занимает до 64 КиБ. Хост хранит состояние в памяти и проверяет ревизию и источник перед каждым шагом. До 128 шагов, запуск следующего шага прекращается через 120 секунд. Для каждого шага и события действуют лимиты Wasmtime в 2 секунды и 100 миллионов единиц топлива. Прерывание производится на границе исполнения WASM.
 
 Тесты background_job_continues_from_opaque_checkpoint и rejects_undeclared_event_topics вызывают WASM. Тест jobs_bind_cancellation_to_window_and_ticket проверяет изоляцию отмены.
+
+## SDK операций для Rust, TypeScript и Python
+
+[Общий каталог](../../plugins/sdk/tests/catalog.json) описывает операции ball, pin и plate. Идентификаторы должны совпадать с contributes.features манифеста. Задайте размеры в миллиметрах положительным числом до 10000 или ссылкой на ключ поля формы. Используйте sphere для шара, cylinder для цилиндра и block для прямоугольного параллелепипеда. Последние две операции создают профиль и выдавливание.
+
+- [Rust](../../plugins/sdk/rust/mod.rs) поддерживает Length::Mm, Length::Input, catalog и build. Модуль подключается с serde_json. [Адаптер](../../plugins/sdk/rust/guest.rs) показывает привязку WIT через wit-bindgen.
+- [TypeScript](../../plugins/sdk/typescript/index.mts) предоставляет типы Length, Solid и Catalog. В Node 24 запустите `node plugins/sdk/tests/typescript.mts`.
+- [Python](../../plugins/sdk/python/formacad.py) рассчитан на Python 3.10 и выше. Выполните `python -B plugins/sdk/tests/test_sdk.py`.
+
+TypeScript и Python генерируют JSON при сборке. Внутри FormaCAD работает только WASM. Эти помощники предназначены для параметрических тел. Для произвольной логики и остальных экспортов используйте WIT напрямую.
+
+Установите цель Rust wasm32-unknown-unknown. Выполните из корня `python -B plugins/sdk/build_feature.py plugins/sdk/tests/catalog.json catalog.wasm`. Скрипт собирает модуль с метаданными WIT во временном каталоге, не перезаписывает существующий результат и не меняет зависимости приложения. Первой сборке нужен доступ к реестру Cargo. Для проверки задайте переменной FORMA_SDK_WASM абсолютный путь к полученному файлу и выполните `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --lib three_language`. Тест преобразует модуль в компонент, устанавливает пакет во временный профиль и строит три операции через Command API. Без этой переменной тест проверяет общий каталог и CAD IR.

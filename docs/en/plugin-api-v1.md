@@ -83,3 +83,15 @@ Start a contributes.jobs entry from the palette, fill in the form and run it. Th
 The job.step arguments are the contribution ID, JSON parameters, optional checkpoint and context. Initially there is no checkpoint. Return pending with a string for the next step or complete with a result. Each string is limited to 64 KiB. The host keeps checkpoints in memory and checks the revision and source before each step. A job can take up to 128 steps and no new steps start after 120 seconds. Each step and event has Wasmtime limits of 2 seconds and 100 million fuel units. Interruption occurs at a WASM execution boundary.
 
 The background_job_continues_from_opaque_checkpoint and rejects_undeclared_event_topics tests call WASM. The jobs_bind_cancellation_to_window_and_ticket test checks cancellation isolation.
+
+## Feature SDK for Rust, TypeScript and Python
+
+The [shared catalog](../../plugins/sdk/tests/catalog.json) defines ball, pin and plate. IDs must match contributes.features in the manifest. Use a positive length up to 10000 mm or reference a form field key. Use sphere for a ball, cylinder for a circular extrusion and block for a rectangular extrusion.
+
+- [Rust](../../plugins/sdk/rust/mod.rs) supports Length::Mm, Length::Input, catalog and build. Include the module alongside serde_json. The [adapter](../../plugins/sdk/rust/guest.rs) shows WIT bindings via wit-bindgen.
+- [TypeScript](../../plugins/sdk/typescript/index.mts) provides Length, Solid and Catalog types. On Node 24 run `node plugins/sdk/tests/typescript.mts`.
+- [Python](../../plugins/sdk/python/formacad.py) supports Python 3.10 or later. Run `python -B plugins/sdk/tests/test_sdk.py`.
+
+TypeScript and Python produce JSON at build time. FormaCAD runs only WASM. These helpers cover parametric solids. Use WIT directly for arbitrary logic and other exports.
+
+Install the Rust wasm32-unknown-unknown target. From the repository root run `python -B plugins/sdk/build_feature.py plugins/sdk/tests/catalog.json catalog.wasm`. The script builds a module with WIT metadata in a temporary directory, refuses to overwrite output and leaves application dependencies untouched. The first build needs registry access. Set FORMA_SDK_WASM to the absolute output path and run `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --lib three_language`. The test converts the module into a component, installs a package in a temporary profile and builds all three operations via the Command API. Without the variable it checks the shared catalog and CAD IR.
