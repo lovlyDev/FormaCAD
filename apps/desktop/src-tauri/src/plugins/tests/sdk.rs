@@ -34,7 +34,16 @@ fn three_language_catalog_builds_valid_cad_ir() {
     assert!(feature_sdk::build(&spec, "ball", &json!({}), &ctx).is_err());
     assert!(feature_sdk::catalog(&[("bad", feature_sdk::sphere("Ball", Mm(f64::NAN)))]).is_err());
 
-    if let Some(path) = std::env::var_os("FORMA_SDK_WASM") {
+    let example: Value = serde_json::from_str(include_str!(
+        "../../../../../../plugins/examples/solids-v1/catalog.json"
+    ))
+    .unwrap();
+    assert_eq!(example, spec);
+    let manifest = include_bytes!("../../../../../../plugins/examples/solids-v1/manifest.json");
+    super::super::manifest::parse(manifest, super::super::service::APP_VERSION).unwrap();
+    let package = if let Some(path) = std::env::var_os("FORMA_SDK_PACKAGE") {
+        Some(std::fs::read(path).unwrap())
+    } else if let Some(path) = std::env::var_os("FORMA_SDK_WASM") {
         let module = std::fs::read(path).unwrap();
         let component = wit_component::ComponentEncoder::default()
             .module(&module)
@@ -42,24 +51,20 @@ fn three_language_catalog_builds_valid_cad_ir() {
             .validate(true)
             .encode()
             .unwrap();
-        let package = repack(
-            &wat_package(&component),
-            |m| {
-                m["api"] = json!("1.0");
-                m["contributes"] = json!({"features":[
-                    {"id":"ball","title":"Ball","schemaVersion":1,"params":[{"key":"radius","label":"Radius","type":"length","default":4}]},
-                    {"id":"pin","title":"Pin","schemaVersion":1,"params":[{"key":"height","label":"Height","type":"length","default":8}]},
-                    {"id":"plate","title":"Plate","schemaVersion":1,"params":[]}
-                ]});
-            },
-            None,
-        );
+        Some(zip(&[
+            ("manifest.json", manifest),
+            ("plugin.wasm", &component),
+        ]))
+    } else {
+        None
+    };
+    if let Some(package) = package {
         let (_tmp, service) = service();
         install(&service, &package);
         for id in ["ball", "pin", "plate"] {
             let plan = service
                 .plan(
-                    "wat-plugin",
+                    "basic-solids",
                     PlanKind::Feature,
                     id,
                     &json!({}),

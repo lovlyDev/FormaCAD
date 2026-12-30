@@ -95,3 +95,22 @@
 TypeScript и Python генерируют JSON при сборке. Внутри FormaCAD работает только WASM. Эти помощники предназначены для параметрических тел. Для произвольной логики и остальных экспортов используйте WIT напрямую.
 
 Установите цель Rust wasm32-unknown-unknown. Выполните из корня `python -B plugins/sdk/build_feature.py plugins/sdk/tests/catalog.json catalog.wasm`. Скрипт собирает модуль с метаданными WIT во временном каталоге, не перезаписывает существующий результат и не меняет зависимости приложения. Первой сборке нужен доступ к реестру Cargo. Для проверки задайте переменной FORMA_SDK_WASM абсолютный путь к полученному файлу и выполните `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --lib three_language`. Тест преобразует модуль в компонент, устанавливает пакет во временный профиль и строит три операции через Command API. Без этой переменной тест проверяет общий каталог и CAD IR.
+
+## CLI и три примера операций
+
+[Исходники CLI](../../plugins/tools/cadplugin/src/main.rs) и [пример](../../plugins/examples/solids-v1/manifest.json) входят в репозиторий. Запускайте команды из корня. После первой команды добавьте каталог plugins/tools/cadplugin/target/debug в PATH текущей консоли или укажите полный путь к cadplugin. При заданном CARGO_TARGET_DIR используйте его подкаталог debug.
+
+~~~sh
+cargo build --locked --manifest-path plugins/tools/cadplugin/Cargo.toml
+cadplugin init --dir my-plugin
+python -B plugins/sdk/build_feature.py my-plugin/catalog.json my-plugin/plugin.wasm
+cadplugin check --manifest my-plugin/manifest.json --wasm my-plugin/plugin.wasm --dir my-plugin
+cadplugin pack --manifest my-plugin/manifest.json --wasm my-plugin/plugin.wasm --dir my-plugin --out dist
+cadplugin inspect dist/basic-solids-1.0.0.cadplugin
+~~~
+
+Команда init создаёт новый каталог с примером. Для своего проекта укажите собственные id, автора, репозиторий и переводы. Имя архива зависит от id и версии. Готовый каталог операций можно получить также из [TypeScript](../../plugins/examples/solids-v1/catalog.mts) или [Python](../../plugins/examples/solids-v1/catalog.py). Оба скрипта выводят JSON. Сохраните его в UTF-8.
+
+Команда check собирает архив в памяти и проверяет базовые поля, пути, ограничения размера, версию импортов, разрешения и наличие объявленных экспортов компонента. Команда pack дополнительно записывает новый файл без перезаписи. Команда inspect выполняет проверку готового архива и выводит SHA-256. Полную проверку схемы и прав выполняет FormaCAD при подготовке установки.
+
+Установите архив через менеджер плагинов в тестовом профиле. Убедитесь, что запрошено только model.write. В пустом проекте последовательно постройте шар, штифт и пластину. Проверьте появление ревизий и отмену. Для проверки архива без установки в рабочий профиль укажите переменную FORMA_SDK_PACKAGE с его абсолютным путём и выполните тест three_language. Путь к архиву имеет приоритет над FORMA_SDK_WASM.

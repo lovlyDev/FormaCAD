@@ -2,7 +2,7 @@
 name = "cadplugin"
 version = "0.1.0"
 edition = "2021"
-description = "Packs a FormaCAD plugin (plugin-api 0.1) into a .cadplugin archive"
+description = "Checks and packs FormaCAD Plugin API 0.1, 0.2 and 1.0 components"
 license = "MIT"
 publish = false
 

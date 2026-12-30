@@ -1,17 +1,9 @@
-//! `cadplugin pack`: turn a `wasm32-unknown-unknown` build made with
-//! wit-bindgen into a WebAssembly component and pack it with the manifest,
-//! translations and assets into `<id>-<version>.cadplugin`.
-//!
-//! ```text
-//! cadplugin pack --manifest manifest.json --wasm target/.../plugin.wasm [--dir .] [--out dist]
-//! ```
-//! `--dir` is the plugin project root: `locales/*.json`, `assets/**` and the
-//! manifest's PNG icon are taken from there when present.
-use std::{
-    io::Write,
-    path::{Path, PathBuf},
-};
-
+//! FormaCAD plugin development CLI. Never installs or executes the package.
+mod archive;
+mod component;
+mod scaffold;
+use std::{io::Write, path::PathBuf};
+const HELP:&str="cadplugin init --dir <new directory> | inspect <archive> | check|pack --manifest <file> --wasm <file> [--dir <project>] [--out <dir>]";
 fn main() {
     if let Err(error) = run(std::env::args().skip(1).collect()) {
         eprintln!("cadplugin: {error}");
@@ -21,10 +13,28 @@ fn main() {
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut args = args.into_iter();
-    if args.next().as_deref() != Some("pack") {
-        return Err("usage: cadplugin pack --manifest <file> --wasm <file> [--dir <project>] [--out <dir>]".into());
+    let command = args.next().ok_or(HELP)?;
+    match command.as_str() {
+        "--help" | "help" | "-h" => {
+            println!("{HELP}");
+            return Ok(());
+        }
+        "inspect" if args.len() == 1 => {
+            let file = PathBuf::from(args.next().unwrap());
+            println!(
+                "{}",
+                archive::inspect(&archive::read(&file, 20 * 1024 * 1024)?)?
+            );
+            return Ok(());
+        }
+        "init" if args.len() == 2 && args.next().as_deref() == Some("--dir") => {
+            return scaffold::init(&PathBuf::from(args.next().unwrap()))
+        }
+        "pack" | "check" => {}
+        _ => return Err(HELP.into()),
     }
-    let (mut manifest, mut wasm, mut dir, mut out) = (None, None, PathBuf::from("."), PathBuf::from("dist"));
+    let (mut manifest, mut wasm, mut dir, mut out) =
+        (None, None, PathBuf::from("."), PathBuf::from("dist"));
     while let Some(flag) = args.next() {
         let value = args.next().ok_or(format!("{flag} needs a value"))?;
         match flag.as_str() {
@@ -36,66 +46,50 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
     }
     let manifest_path = manifest.ok_or("--manifest is required")?;
-    let manifest_bytes = std::fs::read(&manifest_path).map_err(|e| format!("{}: {e}", manifest_path.display()))?;
-    let manifest: serde_json::Value = serde_json::from_slice(&manifest_bytes).map_err(|e| format!("manifest.json: {e}"))?;
-    let field = |name: &str| manifest[name].as_str().map(str::to_owned).ok_or(format!("manifest.{name} is missing"));
-    let (id, version, entry) = (field("id")?, field("version")?, field("entry")?);
-    let wasm_path = wasm.ok_or("--wasm is required")?;
-    let module = std::fs::read(&wasm_path).map_err(|e| format!("{}: {e}", wasm_path.display()))?;
-    let component = componentize(&module)?;
 
-    let mut files: Vec<(String, Vec<u8>)> = vec![("manifest.json".into(), manifest_bytes), (entry, component)];
-    if let Some(icon) = manifest["icon"].as_str().filter(|i| !i.starts_with("lucide:")) {
-        files.push((icon.to_owned(), std::fs::read(dir.join(icon)).map_err(|e| format!("{icon}: {e}"))?));
+    let bytes = archive::read(&manifest_path, 256 * 1024)?;
+    let m: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let (id, version, entry) = archive::identity(&m)?;
+    let wasm = component::componentize(&archive::read(
+        &wasm.ok_or("--wasm is required")?,
+        archive::MAX,
+    )?)?;
+    let mut files = vec![("manifest.json".into(), bytes), (entry.into(), wasm)];
+    if let Some(icon) = m["icon"].as_str().filter(|s| !s.starts_with("lucide:")) {
+        archive::path(icon)?;
+        if !icon.ends_with(".png") {
+            return Err("Expected PNG icon".into());
+        }
+        let file = dir.join(icon);
+        if !file
+            .canonicalize()
+            .map_err(|e| e.to_string())?
+            .starts_with(dir.canonicalize().map_err(|e| e.to_string())?)
+        {
+            return Err("Icon outside project".into());
+        }
+        if !icon.starts_with("assets/") {
+            files.push((icon.into(), archive::read(&file, archive::MAX)?));
+        }
     }
     for folder in ["locales", "assets"] {
-        collect(&dir.join(folder), folder, &mut files)?;
+        archive::collect(&dir.join(folder), folder, &mut files)?;
+    }
+    if files.len() > 200
+        || files.iter().map(|(_, data)| data.len() as u64).sum::<u64>() > archive::MAX
+    {
+        return Err("Package exceeds the uncompressed size or file count limit".into());
+    }
+    let archive = archive::encode(files)?;
+    println!("{}", archive::inspect(&archive)?);
+    if command == "check" {
+        return Ok(());
     }
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let target = out.join(format!("{id}-{version}.cadplugin"));
-    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        // Fixed timestamp: the same input gives the same archive and hash.
-        .last_modified_time(zip::DateTime::default());
-    files.sort_by(|a, b| a.0.cmp(&b.0));
-    for (name, data) in &files {
-        writer.start_file(name.as_str(), options).map_err(|e| e.to_string())?;
-        writer.write_all(data).map_err(|e| e.to_string())?;
-    }
-    let bytes = writer.finish().map_err(|e| e.to_string())?.into_inner();
-    std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
-    use sha2::Digest;
-    println!("{} ({} bytes, sha256 {:x})", target.display(), bytes.len(), sha2::Sha256::digest(&bytes));
-    Ok(())
-}
-
-/// Already a component (layer 1) → keep; core module with wit-bindgen
-/// metadata → encode as a component. Unused world imports are dropped by the
-/// encoder, so the component imports only what the plugin really calls.
-fn componentize(module: &[u8]) -> Result<Vec<u8>, String> {
-    if module.len() >= 8 && module[4..8] != [1, 0, 0, 0] {
-        return Ok(module.to_vec());
-    }
-    wit_component::ComponentEncoder::default()
-        .module(module)
-        .and_then(|encoder| encoder.validate(true).encode())
-        .map_err(|e| format!("componentize: {e:#}"))
-}
-
-fn collect(path: &Path, prefix: &str, files: &mut Vec<(String, Vec<u8>)>) -> Result<(), String> {
-    let Ok(entries) = std::fs::read_dir(path) else { return Ok(()) };
-    for entry in entries {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let name = format!("{prefix}/{}", entry.file_name().to_string_lossy());
-        let kind = entry.file_type().map_err(|e| e.to_string())?;
-        if kind.is_symlink() {
-            return Err(format!("{name}: symbolic links are not allowed"));
-        } else if kind.is_dir() {
-            collect(&entry.path(), &name, files)?;
-        } else {
-            files.push((name, std::fs::read(entry.path()).map_err(|e| e.to_string())?));
-        }
-    }
+    let mut file =
+        std::fs::File::create_new(&target).map_err(|e| format!("{}: {e}", target.display()))?;
+    file.write_all(&archive).map_err(|e| e.to_string())?;
+    println!("{}", target.display());
     Ok(())
 }

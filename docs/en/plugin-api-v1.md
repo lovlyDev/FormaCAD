@@ -95,3 +95,22 @@ The [shared catalog](../../plugins/sdk/tests/catalog.json) defines ball, pin and
 TypeScript and Python produce JSON at build time. FormaCAD runs only WASM. These helpers cover parametric solids. Use WIT directly for arbitrary logic and other exports.
 
 Install the Rust wasm32-unknown-unknown target. From the repository root run `python -B plugins/sdk/build_feature.py plugins/sdk/tests/catalog.json catalog.wasm`. The script builds a module with WIT metadata in a temporary directory, refuses to overwrite output and leaves application dependencies untouched. The first build needs registry access. Set FORMA_SDK_WASM to the absolute output path and run `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --lib three_language`. The test converts the module into a component, installs a package in a temporary profile and builds all three operations via the Command API. Without the variable it checks the shared catalog and CAD IR.
+
+## CLI and three sample features
+
+The repository includes the [CLI source](../../plugins/tools/cadplugin/src/main.rs) and [example](../../plugins/examples/solids-v1/manifest.json). Run from the repository root. After the first command add plugins/tools/cadplugin/target/debug to the current shell PATH or use the full path to cadplugin. If CARGO_TARGET_DIR is set, use its debug subdirectory.
+
+~~~sh
+cargo build --locked --manifest-path plugins/tools/cadplugin/Cargo.toml
+cadplugin init --dir my-plugin
+python -B plugins/sdk/build_feature.py my-plugin/catalog.json my-plugin/plugin.wasm
+cadplugin check --manifest my-plugin/manifest.json --wasm my-plugin/plugin.wasm --dir my-plugin
+cadplugin pack --manifest my-plugin/manifest.json --wasm my-plugin/plugin.wasm --dir my-plugin --out dist
+cadplugin inspect dist/basic-solids-1.0.0.cadplugin
+~~~
+
+The init command creates a new directory with a sample project. Set your own ID, author, repository and translations for a new project. Archive names follow the ID and version. The [TypeScript](../../plugins/examples/solids-v1/catalog.mts) and [Python](../../plugins/examples/solids-v1/catalog.py) scripts both print the example catalog as JSON. Save the output in UTF-8.
+
+The check command assembles an archive in memory and checks basic fields, paths, size limits, import versions, permissions and declared component exports. The pack command also creates a new file without overwriting existing output. The inspect command checks an existing archive and prints its SHA-256. FormaCAD performs full schema and permission checks during install preparation.
+
+Install the archive through the plugin manager in a test profile. Check that it requests only model.write. Build a ball, pin and plate sequentially in a blank project. Check revision creation and Undo. To test a package without installation in your working profile, set FORMA_SDK_PACKAGE to the absolute archive path and run the three_language test. The archive takes precedence over FORMA_SDK_WASM.

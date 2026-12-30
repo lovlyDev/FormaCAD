@@ -1,0 +1,65 @@
+{
+  "id": "basic-solids",
+  "name": "%name%",
+  "version": "1.0.0",
+  "description": "%description%",
+  "categories": [
+    "modeling"
+  ],
+  "author": {
+    "name": "FormaCAD",
+    "github": "lovlyDev"
+  },
+  "repository": "https://github.com/lovlyDev/FormaCAD",
+  "license": "MIT",
+  "minAppVersion": "1.7.0-beta.1",
+  "api": "1.0",
+  "entry": "plugin.wasm",
+  "permissions": [
+    "model.write"
+  ],
+  "contributes": {
+    "features": [
+      {
+        "id": "ball",
+        "title": "%ball%",
+        "schemaVersion": 1,
+        "params": [
+          {
+            "key": "radius",
+            "type": "length",
+            "label": "%radius%",
+            "default": 4,
+            "min": 0.1,
+            "max": 1000
+          }
+        ]
+      },
+      {
+        "id": "pin",
+        "title": "%pin%",
+        "schemaVersion": 1,
+        "params": [
+          {
+            "key": "height",
+            "type": "length",
+            "label": "%height%",
+            "default": 12,
+            "min": 0.1,
+            "max": 1000
+          }
+        ]
+      },
+      {
+        "id": "plate",
+        "title": "%plate%",
+        "schemaVersion": 1,
+        "params": []
+      }
+    ]
+  },
+  "locales": [
+    "ru",
+    "en"
+  ]
+}
