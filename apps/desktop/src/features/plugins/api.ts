@@ -49,6 +49,7 @@ export interface PluginManifest {
   permissions: string[];
   contributes: {
     tools?: Contribution[];
+    overlays?: Contribution[];
     features: Contribution[];
     commands: Contribution[];
     importers: FormatContribution[];

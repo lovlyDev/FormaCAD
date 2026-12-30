@@ -29,3 +29,37 @@ pub fn input(project: &Project, locale: &str, selection: Option<serde_json::Valu
             .filter(|s| s.len() <= 64 * 1024),
     }
 }
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GuestRequest {
+    pub project_id: String,
+    pub revision: Option<String>,
+    pub source: Option<Source>,
+    pub locale: String,
+    pub plugin_id: String,
+    pub version: String,
+    pub contribution_id: String,
+    pub selection: Option<serde_json::Value>,
+}
+
+impl GuestRequest {
+    pub async fn capture(
+        &mut self,
+        state: &crate::core::AppState,
+        sources: &WindowSources,
+        label: &str,
+    ) -> Result<CallInput> {
+        let project = if let Some(source) = &self.source {
+            source.read(sources, label, &self.project_id).await?
+        } else {
+            crate::projects::get(state, &self.project_id).await?
+        };
+        if project.current_revision != self.revision {
+            return Err(crate::core::AppError::Invalid(
+                "PROJECT_SNAPSHOT_CHANGED".into(),
+            ));
+        }
+        Ok(input(&project, &self.locale, self.selection.take()))
+    }
+}

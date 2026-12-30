@@ -20,6 +20,7 @@ pub mod forms;
 pub mod ipc;
 pub mod journal;
 pub mod manifest;
+pub mod overlay;
 pub mod package;
 pub mod panel_view;
 pub mod permissions;

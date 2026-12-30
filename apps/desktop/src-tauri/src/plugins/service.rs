@@ -12,6 +12,7 @@ use super::{
     runtime::{self, CallReport, CallSetup, Limits, Runtime},
     wasm_check,
 };
+mod overlay;
 mod upgrade;
 use crate::cad_ir::Command;
 use serde::Serialize;

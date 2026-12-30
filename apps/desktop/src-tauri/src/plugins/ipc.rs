@@ -18,7 +18,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     service: &Arc<PluginService>,
     work: impl FnOnce(&PluginService) -> super::error::Result<T> + Send + 'static,
 ) -> Result<T> {

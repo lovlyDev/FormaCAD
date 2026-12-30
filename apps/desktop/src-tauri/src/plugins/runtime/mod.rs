@@ -239,7 +239,7 @@ fn classify(error: &wasmtime::Error, memory_denied: bool) -> PluginError {
     }
 }
 
-fn lookup(
+pub(super) fn lookup(
     store: &mut Store<HostState>,
     instance: &Instance,
     interface: &str,

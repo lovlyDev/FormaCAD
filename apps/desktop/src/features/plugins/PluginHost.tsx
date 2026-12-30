@@ -18,6 +18,7 @@ import {
   type Notice,
 } from "./api";
 import { OrbitCaptureDialog, type CaptureRequest } from "./capture/OrbitCaptureDialog";
+import { usePluginOverlay } from "./overlayState";
 import { PluginInstallDialog } from "./PluginInstallDialog";
 import { PluginPanelDialog } from "./PluginPanelDialog";
 import { contributionOf, PluginRunDialog } from "./PluginRunDialog";
@@ -59,6 +60,13 @@ export function PluginHost({
   /** Model shown in the 3D view, for `viewport.capture` recordings. */
   scene: () => THREE.Object3D | null;
 }) {
+  const overlayError = usePluginOverlay(s => s.error);
+  useEffect(() => {
+    if (overlayError) {
+      usePluginOverlay.setState({error: null});
+      fail(errorText(overlayError));
+    }
+  }, [overlayError,fail]);
   const showPreview = usePluginUi((state) => state.showPreview);
   const [capture, setCapture] = useState<CaptureRequest | null>(null);
 

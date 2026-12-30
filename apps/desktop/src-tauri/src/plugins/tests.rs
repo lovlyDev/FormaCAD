@@ -316,7 +316,9 @@ fn component_exporting(
     }
     let package = resolve.push_str("test.wit", world).unwrap();
     let world = resolve.select_world(&[package], Some("test")).unwrap();
-    let params = if export.starts_with("tool@") {
+    let params = if export.starts_with("overlay@") {
+        "i32 i32 i32 i32 i32"
+    } else if export.starts_with("tool@") {
         "i32 i32 i32 i32 i32 i32 i32"
     } else {
         "i32 i32 i32 i32 i32 i32"
@@ -613,5 +615,6 @@ fn check_command_without_write(api: &str, version: &str) {
     assert!(error.message.contains("model.write"), "{}", error.message);
 }
 
+mod overlay;
 mod tool;
 mod v1;

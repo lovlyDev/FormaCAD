@@ -195,6 +195,7 @@ pub fn run() {
             plugins::ipc::plugins_uninstall,
             plugins::ipc::plugins_journal,
             plugins::ipc::plugins_run,
+            plugins::overlay::plugins_overlay,
             plugins::ipc::plugins_import,
             plugins::ipc::plugins_export,
             plugins::ipc::plugins_panel,

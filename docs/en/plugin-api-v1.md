@@ -36,7 +36,7 @@ Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.js
 
 Install the package in the plugin manager, review permissions and enable it. For a 1.0 manifest the host selects interfaces ending in @1.0.0 and sends api 1.0 in the context. Installation checks imports against permissions and verifies the declared exports. Calls link only granted imports. WASI is unavailable.
 
-Commands, feature builds, imports, exports and panels can run. For overlays, events and jobs the host checks for the declared exports but does not invoke them yet.
+Commands, feature builds, imports, exports and panels can run. For events and jobs the host checks for the declared exports but does not invoke them yet.
 
 Each call uses a fresh Wasmtime instance. Default limits are 256 MiB of memory, 10 seconds and 5,000,000,000 fuel units. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::tests` to check recording requests, version and permission rejection, and resource exhaustion.
 
@@ -65,3 +65,11 @@ Choose a tool in the palette or plugin menu. For tools or commands with when set
 The tool.handle arguments are the tool ID, phase, form JSON and context. Return an object with message and commands. The begin, update and cancel phases must return an empty command array and cannot request video capture. The dialog waits for a current response after each input change. Apply runs confirm through the standard project edit approval. Commands require model.write. Each phase uses a fresh instance. Keep inputs in the form and do not rely on WASM memory surviving between calls.
 
 Checks include tool_only_returns_commands_on_confirmation and plugin-tool.spec.ts.
+
+## Overlays
+
+Toggle a plugin overlay from the palette. Select it again to remove it. Only one layer is visible in the current opening. Revision, selection or theme changes trigger a fresh request. The layer is hidden during comparison. Segments do not intercept pointer events or modify model history or geometry.
+
+The overlay.draw export receives the contribution ID, light or dark theme and JSON context. The host accepts up to 4096 segments in CAD millimetres. Each coordinate must be finite and at most one million in magnitude. The default color follows the theme. Optional files assets/overlays/<id>.light.wgsl and assets/overlays/<id>.dark.wgsl may contain exactly one constant like `const overlay_color = vec3f(0.1, 0.4, 0.8);` within 256 bytes. RGB components are decimal literals from 0 to 1. Executable WGSL is rejected. Resources are checked during installation and use.
+
+The overlay_draw_uses_theme_and_exact_active_version test exercises the component. Playwright plugin-overlay.spec.ts checks WebGL refresh and removal with mocked IPC.
