@@ -436,12 +436,7 @@ impl PluginService {
             );
         }
         let manifest = self.store.manifest(id, &installed.active, APP_VERSION)?;
-        if manifest.api == "1.0" {
-            return Err(PluginError::package(
-                "PLUGIN_API_UNSUPPORTED",
-                "Runtime v1 is unavailable",
-            ));
-        }
+
         let accepted = permissions::parse_all(&installed.accepted_permissions)?;
         let granted: PermissionSet = manifest
             .permission_set()?
@@ -467,6 +462,7 @@ impl PluginService {
             .unwrap_or_default();
         let model_read = granted.contains(&permissions::Permission::ModelRead);
         CallSetup {
+            v1: manifest.api == "1.0",
             plugin_id: manifest.id.clone(),
             version: installed.active.clone(),
             sha256,
@@ -480,9 +476,14 @@ impl PluginService {
         }
     }
 
-    fn context(installed: &Installed, input: &CallInput, prefix: &str) -> String {
+    fn context(
+        manifest: &Manifest,
+        installed: &Installed,
+        input: &CallInput,
+        prefix: &str,
+    ) -> String {
         serde_json::json!({
-            "api": runtime::compat_v0::CONTEXT_API,
+            "api": if manifest.api == "1.0" { "1.0" } else { runtime::compat_v0::CONTEXT_API },
             "locale": input.locale,
             "revisionId": input.revision_id,
             "idPrefix": prefix,
@@ -548,7 +549,7 @@ impl PluginService {
         let values = forms::resolve_values(&contribution.params, params)
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
         let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
-        let context = Self::context(&installed, input, &prefix);
+        let context = Self::context(&manifest, &installed, input, &prefix);
         let params_json = serde_json::Value::Object(values).to_string();
         let interface = match kind {
             PlanKind::Feature => ("feature", "build"),
@@ -646,7 +647,7 @@ impl PluginService {
         let values = forms::resolve_values(&importer.params, params)
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
         let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
-        let context = Self::context(&installed, input, &prefix);
+        let context = Self::context(&manifest, &installed, input, &prefix);
         let params_json = serde_json::Value::Object(values).to_string();
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
@@ -705,7 +706,7 @@ impl PluginService {
             PluginError::host("PLUGIN_NEEDS_CAD_IR", "Export needs a CAD IR v2 model")
                 .for_plugin(id)
         })?;
-        let context = Self::context(&installed, input, "");
+        let context = Self::context(&manifest, &installed, input, "");
         let params_json = serde_json::Value::Object(values).to_string();
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
@@ -743,7 +744,7 @@ impl PluginService {
                     .for_plugin(id),
             );
         }
-        let context = Self::context(&installed, input, "");
+        let context = Self::context(&manifest, &installed, input, "");
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
             |store, instance| runtime::call_panel(store, instance, (panel_id, &context)),

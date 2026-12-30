@@ -50,15 +50,26 @@ fn wasmparser_is_core_module(wasm: &[u8]) -> bool {
 /// Check imports against permissions and exports against contributions.
 pub fn check(surface: &Surface, manifest: &Manifest, granted: &PermissionSet) -> Result<()> {
     let api = manifest.api_version()?;
-    if api.0 != 0 {
-        return Err(PluginError::package(
-            "PLUGIN_API_UNSUPPORTED",
-            "Runtime v1 is unavailable",
-        ));
-    }
+
+    let v1 = api == (1, 0);
+    let version = if v1 {
+        super::runtime::v1::VERSION
+    } else {
+        WIT_VERSION
+    };
+    let export_name = if v1 {
+        super::runtime::v1::name
+    } else {
+        export_name
+    };
+    let contract_interface = if v1 {
+        super::runtime::v1::interface
+    } else {
+        contract_interface
+    };
     for import in &surface.imports {
-        let interface = contract_interface(import).ok_or_else(|| forbidden(import))?;
-        let requirement = import_requirement(interface).map_err(|_| forbidden(import))?;
+        let interface = contract_interface(import).ok_or_else(|| forbidden(import, version))?;
+        let requirement = import_requirement(interface).map_err(|_| forbidden(import, version))?;
         let since = interface_since(interface);
         if api < since {
             return Err(PluginError::package(
@@ -85,12 +96,20 @@ pub fn check(surface: &Surface, manifest: &Manifest, granted: &PermissionSet) ->
         (!c.importers.is_empty(), "importer"),
         (!c.exporters.is_empty(), "exporter"),
         (!c.panels.is_empty(), "panel"),
+        (
+            c.features.iter().any(|f| f.migration == Some(true)),
+            "migration",
+        ),
+        (!c.tools.is_empty(), "tool"),
+        (!c.overlays.is_empty(), "overlay"),
+        (!c.events.is_empty(), "events"),
+        (!c.jobs.is_empty(), "job"),
     ] {
         if present && !surface.exports.contains(&export_name(interface)) {
             return Err(PluginError::package(
                 "PLUGIN_EXPORT_MISSING",
                 format!(
-                    "Manifest contributes {interface}s but the component does not export {}",
+                    "Manifest declares {interface} but the component does not export {}",
                     export_name(interface)
                 ),
             ));
@@ -99,16 +118,43 @@ pub fn check(surface: &Surface, manifest: &Manifest, granted: &PermissionSet) ->
     Ok(())
 }
 
-fn forbidden(import: &str) -> PluginError {
+fn forbidden(import: &str, version: &str) -> PluginError {
     PluginError::package(
         "PLUGIN_IMPORT_FORBIDDEN",
-        format!("Import {import} is not part of {WIT_PACKAGE}@{WIT_VERSION} (no WASI or other host access)"),
+        format!(
+            "Import {import} is not part of {WIT_PACKAGE}@{version} (no WASI or other host access)"
+        ),
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v1_requires_each_declared_export_with_the_right_version() {
+        let manifest = super::super::manifest::parse(
+            include_bytes!("../../../../../docs/schemas/plugin-manifest-v1.example.json"),
+            "2.0.0",
+        )
+        .unwrap();
+        let granted = manifest.permission_set().unwrap();
+        let mut surface = Surface {
+            imports: vec![],
+            exports: ["feature", "migration", "tool", "overlay", "events", "job"]
+                .map(super::super::runtime::v1::name)
+                .to_vec(),
+        };
+        check(&surface, &manifest, &granted).unwrap();
+        for index in 0..surface.exports.len() {
+            let expected = surface.exports[index].clone();
+            surface.exports[index] = expected.replace("@1.0.0", "@0.1.0");
+            let error = check(&surface, &manifest, &granted).unwrap_err();
+            assert_eq!(error.code, "PLUGIN_EXPORT_MISSING");
+            assert!(error.message.contains(&expected));
+            surface.exports[index] = expected;
+        }
+    }
 
     #[test]
     fn contract_interface_names_are_exact() {

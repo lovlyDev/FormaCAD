@@ -300,7 +300,16 @@ fn component_exporting(
     body: &str,
 ) -> Vec<u8> {
     let mut resolve = wit_parser::Resolve::default();
-    resolve.push_str("formacad.wit", WIT).unwrap();
+    if export.contains("@1.0.0#") {
+        resolve
+            .push_path(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../../docs/plugin-api/wit/v1"),
+            )
+            .unwrap();
+    } else {
+        resolve.push_str("formacad.wit", WIT).unwrap();
+    }
     if !extra_packages.is_empty() {
         resolve.push_str("extra.wit", extra_packages).unwrap();
     }
@@ -455,6 +464,9 @@ const COMMAND_WORLD: &str = "package test:plugin; world test { include formacad:
 /// Command that calls `viewport.record-orbit(640×360, 30 fps, 1 s, …, webm)`
 /// with `width` and returns `{"commands":[]}`.
 fn orbit_component(width: i32) -> Vec<u8> {
+    orbit_version(width, "0.1.0")
+}
+fn orbit_version(width: i32, version: &str) -> Vec<u8> {
     let imports = r#"(import "formacad:plugin/viewport@0.1.0" "record-orbit"
             (func $orbit (param i32 i32 i32 i32 f32 i32 i32 f32 f32 f32 f32 i32 i32 i32 i32)))
         (data (i32.const 2048) "{\"commands\":[]}")"#;
@@ -467,7 +479,13 @@ fn orbit_component(width: i32) -> Vec<u8> {
         (i32.store (i32.const 4104) (i32.const 15))
         i32.const 4096"#
     );
-    component_exporting(COMMAND_WORLD, "", imports, "command@0.1.0#run", &body)
+    component_exporting(
+        &COMMAND_WORLD.replace("0.1.0", version),
+        "",
+        &imports.replace("0.1.0", version),
+        &format!("command@{version}#run"),
+        &body,
+    )
 }
 
 fn orbit_package(wasm: &[u8], api: &str, permissions: Value) -> Vec<u8> {
@@ -552,6 +570,11 @@ fn viewport_import_needs_its_permission_and_api_0_2() {
 
 #[test]
 fn commands_without_model_write_cannot_change_the_model() {
+    check_command_without_write("0.1", "0.1.0");
+    check_command_without_write("1.0", "1.0.0");
+}
+
+fn check_command_without_write(api: &str, version: &str) {
     // Returning any command without model.write is refused, even a rename.
     let imports = r#"(data (i32.const 2048) "{\"commands\":[{\"command\":\"rename_feature\",\"featureId\":\"x\",\"name\":\"y\"}]}")"#;
     let text_len =
@@ -562,9 +585,15 @@ fn commands_without_model_write_cannot_change_the_model() {
         (i32.store (i32.const 4104) (i32.const {text_len}))
         i32.const 4096"#
     );
-    let wasm = component_exporting(COMMAND_WORLD, "", imports, "command@0.1.0#run", &body);
+    let wasm = component_exporting(
+        &COMMAND_WORLD.replace("0.1.0", version),
+        "",
+        &imports.replace("0.1.0", version),
+        &format!("command@{version}#run"),
+        &body,
+    );
     let (_dir, service) = service();
-    install(&service, &orbit_package(&wasm, "0.1", json!([])));
+    install(&service, &orbit_package(&wasm, api, json!([])));
     let error = service
         .plan(
             "orbit-test",
@@ -577,3 +606,5 @@ fn commands_without_model_write_cannot_change_the_model() {
     assert_eq!(error.code, "PLUGIN_OUTPUT_INVALID");
     assert!(error.message.contains("model.write"), "{}", error.message);
 }
+
+mod v1;

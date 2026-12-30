@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 
 const SCHEMA: &str = include_str!("../../../../../docs/schemas/plugin-manifest.schema.json");
 /// Contract version implemented by this host.
-pub const HOST_API: (u64, u64) = (0, 2);
+pub const HOST_API: (u64, u64) = (1, 0);
 pub const MAX_MANIFEST_BYTES: usize = 256 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

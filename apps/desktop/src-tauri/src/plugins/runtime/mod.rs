@@ -3,6 +3,7 @@
 //! timeout or a resource limit ends only that call and becomes a plugin error.
 pub mod compat_v0;
 pub mod host;
+pub mod v1;
 
 use super::{
     error::{PluginError, Result},
@@ -53,6 +54,7 @@ impl Default for Limits {
 
 /// What one call needs besides its arguments.
 pub struct CallSetup {
+    pub v1: bool,
     pub plugin_id: String,
     pub version: String,
     pub sha256: String,
@@ -157,14 +159,19 @@ impl Runtime {
             setup.data_dir,
             setup.limits.memory,
         );
+        state.v1 = setup.v1;
         state.document = setup.document;
         if let Some(selection) = setup.selection {
             state.selection = selection;
         }
         state.network = tokio::runtime::Handle::try_current().ok();
         let mut linker = Linker::new(&self.engine);
-        host::link(&mut linker, &setup.granted)
-            .map_err(|e| PluginError::host("PLUGIN_HOST", format!("{e:#}")))?;
+        if setup.v1 {
+            v1::link(&mut linker, &setup.granted)
+        } else {
+            host::link(&mut linker, &setup.granted)
+        }
+        .map_err(|e| PluginError::host("PLUGIN_HOST", format!("{e:#}")))?;
         let mut store = Store::new(&self.engine, state);
         store.limiter(|state| &mut state.limiter);
         store
@@ -238,6 +245,11 @@ fn lookup(
     interface: &str,
     func: &str,
 ) -> wasmtime::Result<wasmtime::component::ComponentExportIndex> {
+    let export_name = if store.data().v1 {
+        v1::name
+    } else {
+        export_name
+    };
     let parent = instance
         .get_export_index(&mut *store, None, &export_name(interface))
         .ok_or_else(|| {

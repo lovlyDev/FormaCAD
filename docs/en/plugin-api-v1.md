@@ -1,6 +1,6 @@
 # Plugin API 1.0
 
-The [M5 WIT directory](../plugin-api/wit/v1) defines the developer contract. Installation and execution of 1.0 packages require separate manifest and runtime support. Released 0.1 and 0.2 packages keep the [original contract](../plugin-api/wit/formacad-plugin.wit) named `formacad:plugin@0.1.0`. Importing viewport requires at least 0.2 and viewport.capture.
+The [M5 WIT directory](../plugin-api/wit/v1) defines the developer contract. Released 0.1 and 0.2 packages keep the [original contract](../plugin-api/wit/formacad-plugin.wit) named `formacad:plugin@0.1.0`. Importing viewport requires at least 0.2 and viewport.capture.
 
 ## Call boundary
 
@@ -31,3 +31,11 @@ Both minors use the same ABI and keep api at 0.1 in the call context. Declare 0.
 ## Manifest 1.0
 
 Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.json) and [example](../schemas/plugin-manifest-v1.example.json). Set api to 1.0. Give each feature an integer schemaVersion from 1 to 65535 and declare migration when exporting a migration. The contributes section accepts up to 32 tools and 16 each of jobs, overlays and events. IDs must be unique within each list. The selection-changed topic requires selection.read. Validation grants no permissions and writes no project data.
+
+## Running 1.0 components
+
+Install the package in the plugin manager, review permissions and enable it. For a 1.0 manifest the host selects interfaces ending in @1.0.0 and sends api 1.0 in the context. Installation checks imports against permissions and verifies the declared exports. Calls link only granted imports. WASI is unavailable.
+
+Commands, feature builds, imports, exports and panels can run. For migrations, tools, overlays, events and jobs the host checks for the declared exports but does not invoke them yet. Feature builds return commands without persisting the plugin version in the model tree.
+
+Each call uses a fresh Wasmtime instance. Default limits are 256 MiB of memory, 10 seconds and 5,000,000,000 fuel units. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::tests` to check recording requests, version and permission rejection, and resource exhaustion.

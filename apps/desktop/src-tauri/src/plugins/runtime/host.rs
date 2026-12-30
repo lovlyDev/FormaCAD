@@ -66,6 +66,7 @@ impl ResourceLimiter for Limiter {
 
 /// Inputs and outputs of one plugin call.
 pub struct HostState {
+    pub v1: bool,
     pub limiter: Limiter,
     pub plugin_id: String,
     pub granted: PermissionSet,
@@ -90,6 +91,7 @@ impl HostState {
         memory_bytes: usize,
     ) -> Self {
         Self {
+            v1: false,
             limiter: Limiter {
                 inner: wasmtime::StoreLimitsBuilder::new()
                     .memory_size(memory_bytes)
