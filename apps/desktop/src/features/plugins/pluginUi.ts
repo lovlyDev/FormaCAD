@@ -7,6 +7,7 @@ export interface RunTarget {
   plugin: PluginSummary;
   kind: RunKind;
   contributionId: string;
+  upgrade?: { operationId: string; targetVersion: string };
 }
 
 /** Plugin dialogs shared by the settings page, the palette and links. */

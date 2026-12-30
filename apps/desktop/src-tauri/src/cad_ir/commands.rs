@@ -34,6 +34,9 @@ pub fn apply_commands(
     let mut staged = current.clone();
     for command in commands {
         match command {
+            Command::UpgradePluginFeature { pin, expansion } => {
+                super::plugin_feature::replace(&mut staged, pin, expansion)?
+            }
             Command::GroupCreate { .. }
             | Command::GroupAdd { .. }
             | Command::GroupRemove { .. } => super::groups::apply(&mut staged, command)?,
@@ -165,6 +168,7 @@ pub fn apply_commands(
         && staged.parameters == current.parameters
         && staged.bodies == current.bodies
         && staged.groups == current.groups
+        && staged.plugin_features == current.plugin_features
     {
         return Err(ValidationError::new(ErrorCode::NoChange, None));
     }

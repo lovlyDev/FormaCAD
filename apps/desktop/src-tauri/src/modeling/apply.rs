@@ -8,6 +8,7 @@ use crate::{
 use std::path::Path;
 pub struct ApplyRequest {
     pub project_id: String,
+    pub(crate) plugin_change: Option<String>,
     pub program: String,
     pub prompt: String,
     pub expected_revision: Option<String>,
@@ -24,6 +25,7 @@ impl ApplyRequest {
     ) -> Self {
         Self {
             project_id,
+            plugin_change: None,
             program,
             prompt,
             expected_revision,

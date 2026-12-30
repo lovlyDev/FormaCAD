@@ -47,3 +47,13 @@ Select a 1.0 feature, fill in its form and confirm the build. The component retu
 The host applies commands to the project snapshot through the Command API. In pluginFeatures in the same revision it records the plugin and contribution IDs, exact version and SHA-256 of the package, schema version, resolved form values, generated feature and parameter IDs and external feature dependencies. The package cannot submit this record in place of commands. The host checks references and exclusive ownership before publishing the model and build result through the existing CAD transaction.
 
 An empty list is omitted. Revision diffs include changes to pluginFeatures. Reading the document does not invoke WASM. The v1_expansion_and_pin_survive_serialization_together test checks sphere model serialization, duplicate ownership and missing features. It does not check native geometry.
+
+## Storage and explicit upgrades
+
+Opening a project never installs packages or runs migrations. The revision stores the model program, precise STEP geometry and GLB preview using the existing storage route. Viewing, measuring and exporting the saved result do not require the package. Changes to a feature or its dependency chain check the active version, the registry digest and WASM availability. Restore the pinned version or explicitly upgrade the operation if the package is missing. Unrelated edits remain available.
+
+Install and activate a newer package. In the same feature form, choose the upgrade action for the desired instance instead of creating another instance. Check the target version and confirm the project edit. The upgrade uses saved values instead of new feature inputs. Schema changes require migration.migrate. It receives the contribution ID, previous package version, parameters and context. Its JSON object result must pass form validation. The host builds again with the original prefix. Feature and parameter IDs and external references must remain stable. Changes to the expansion structure, downgrades and invalid geometry cannot be published.
+
+The previous revision retains the original inputs and geometry for recovery via Undo. A folder project uses a one-time decision bound to the window, source and saved state. Plugin input comes only from that snapshot within the granted permissions. This folder route does not yet support arbitrary plugin commands or plugin file operations.
+
+Checks include the explicit_upgrade_preserves_old_revision_and_requires_stable_ids Rust test and plugin-upgrade.spec.ts in Playwright for both locales and themes.

@@ -192,6 +192,8 @@ pub struct CaptureTicket {
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunRequest {
+    #[serde(default)]
+    pub upgrade: Option<super::service::Upgrade>,
     pub project_id: String,
     pub plugin_id: String,
     pub kind: PlanKind,
@@ -233,6 +235,15 @@ pub async fn plugins_run(
         request.params,
     );
     let plan = blocking(&plugins.service, move |s| {
+        if let Some(upgrade) = request.upgrade {
+            if kind != PlanKind::Feature {
+                return Err(PluginError::host(
+                    "PLUGIN_UPGRADE_INVALID",
+                    "Expected feature",
+                ));
+            }
+            return s.upgrade(&plugin_id, &contribution, &upgrade, &input);
+        }
         s.plan(&plugin_id, kind, &contribution, &params, &input)
     })
     .await?;

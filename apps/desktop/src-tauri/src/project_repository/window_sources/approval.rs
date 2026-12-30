@@ -32,6 +32,10 @@ pub struct ApprovalSource<'a> {
 
 /// The exact command is retained before the decision, never supplied at consume.
 pub enum WriteIntent {
+    Plugin(
+        Box<crate::plugins::ipc::RunRequest>,
+        Arc<crate::plugins::service::PluginService>,
+    ),
     Model(ModelIntent),
     PreparedModel(Box<crate::modeling::apply::ApplyRequest>),
     PreparedCommands(Box<crate::modeling::apply::ApplyRequest>),
@@ -50,7 +54,7 @@ impl WriteIntent {
     fn command(&self) -> WriteCommand {
         match self {
             Self::Model(_) | Self::PreparedModel(_) => WriteCommand::Program,
-            Self::PreparedCommands(_) => WriteCommand::Commands,
+            Self::PreparedCommands(_) | Self::Plugin(..) => WriteCommand::Commands,
             Self::History(direction) => WriteCommand::History(*direction),
         }
     }
@@ -125,6 +129,15 @@ pub struct ApprovedCommand {
 impl ApprovedCommand {
     pub async fn execute(self, runtime: ModelRuntime<'_>) -> Result<ModelChange> {
         match self.intent {
+            WriteIntent::Plugin(request, service) => {
+                self.operation.recheck().await?;
+                let prepared =
+                    crate::plugins::folder::prepare(self.operation.project(), *request, service)
+                        .await?;
+                self.operation
+                    .apply_request(self.approval, prepared, runtime)
+                    .await
+            }
             WriteIntent::PreparedModel(request) | WriteIntent::PreparedCommands(request) => {
                 self.operation
                     .apply_request(self.approval, *request, runtime)

@@ -12,6 +12,7 @@ import {
   installFromLink,
   listPlugins,
   runPlugin,
+  pluginRequest,
   takePendingLink,
   type FieldValue,
   type Notice,
@@ -47,7 +48,9 @@ export function PluginHost({
   notify,
   fail,
   scene,
+  folderPlugin,
 }: {
+  folderPlugin: (request: ReturnType<typeof pluginRequest>) => Promise<void>;
   project: Project | null;
   disabled: boolean;
   ask: Ask;
@@ -94,8 +97,20 @@ export function PluginHost({
     }
     const name = pluginText(target.plugin.translations, target.plugin.manifest.name);
     const title = pluginText(target.plugin.translations, contribution.title);
-    const prompt = t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
-    const setProject = useWorkspace.getState().setProject;
+    const prompt = target.upgrade ? t("Upgrade {{value0}} to {{value1}}", {value0: target.upgrade.operationId, value1: target.upgrade.targetVersion}) : t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
+    const {setProject, sourceBinding} = useWorkspace.getState();
+    if (sourceBinding?.kind === "folder") {
+      if (target.kind !== "feature") {
+        fail(t("PLUGIN_FOLDER_UNAVAILABLE"));
+        return;
+      }
+      void folderPlugin(pluginRequest({
+        project: base, pluginId: target.plugin.manifest.id, kind: "feature",
+        contributionId: target.contributionId, params: values, prompt,
+        selection: selectionForPlugins(), upgrade: target.upgrade,
+      })).catch((error: unknown) => fail(errorText(error)));
+      return;
+    }
     if (target.kind === "export") {
       void ask(t("Export with a plugin"), t("The plugin receives the current model and returns the file contents."), prompt, async () => {
         const result = await exportWithPlugin({
@@ -122,6 +137,7 @@ export function PluginHost({
                 title: t("Choose a file to import"),
               })
             : await runPlugin({
+                upgrade: target.upgrade,
                 project: base,
                 pluginId: target.plugin.manifest.id,
                 kind: target.kind === "command" ? "command" : "feature",
@@ -157,7 +173,7 @@ export function PluginHost({
         <OrbitCaptureDialog request={capture} scene={scene} onDone={() => setCapture(null)} notify={notify} fail={fail} />
       )}
       <PluginPanelDialog
-        projectId={project?.id ?? null}
+        projectId={useWorkspace.getState().sourceBinding?.kind === "folder" ? null : project?.id ?? null}
         disabled={disabled}
         onCommand={(pluginId, commandId, values) => {
           void listPlugins().then((plugins) => {

@@ -82,3 +82,17 @@ pub fn link(linker: &mut Linker<HostState>, granted: &PermissionSet) -> wasmtime
     }
     Ok(())
 }
+
+pub fn migrate(
+    store: &mut wasmtime::Store<HostState>,
+    instance: &wasmtime::component::Instance,
+    args: (&str, &str, &str, &str),
+) -> wasmtime::Result<Result<String, super::WitError>> {
+    let index = super::lookup(store, instance, "migration", "migrate")?;
+    let typed = instance
+        .get_typed_func::<(&str, &str, &str, &str), (Result<String, super::WitError>,)>(
+            &mut *store,
+            &index,
+        )?;
+    Ok(typed.call(store, args)?.0)
+}

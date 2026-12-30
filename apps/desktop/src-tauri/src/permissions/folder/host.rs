@@ -12,6 +12,20 @@ use crate::{
 
 fn prepare(original: &crate::models::Project, intent: Intent) -> Result<WriteIntent> {
     match intent {
+        Intent::Plugin { request, service } => {
+            if request.project_id != original.id
+                || request.expected_revision != original.current_revision
+                || request.kind != crate::plugins::service::PlanKind::Feature
+                || request.params.to_string().len() > 60_000
+                || request.prompt.len() > 16_000
+            {
+                return Err(AppError::Invalid("PROJECT_SNAPSHOT_CHANGED".into()));
+            }
+            Ok(WriteIntent::Plugin(
+                request,
+                service.ok_or_else(|| AppError::Invalid("PLUGIN_DISABLED".into()))?,
+            ))
+        }
         Intent::Model {
             program,
             prompt,

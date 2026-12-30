@@ -8,6 +8,14 @@ pub mod catalog;
 mod contract_tests;
 pub mod error;
 mod feature;
+#[cfg(any(
+    windows,
+    all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    )
+))]
+pub(crate) mod folder;
 pub mod forms;
 pub mod ipc;
 pub mod journal;
@@ -15,6 +23,7 @@ pub mod manifest;
 pub mod package;
 pub mod panel_view;
 pub mod permissions;
+pub(crate) mod persistence;
 pub mod registry;
 pub mod runtime;
 pub mod service;

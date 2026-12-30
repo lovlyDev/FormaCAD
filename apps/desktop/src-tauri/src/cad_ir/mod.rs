@@ -398,6 +398,12 @@ pub enum DimensionField {
     deny_unknown_fields
 )]
 pub enum Command {
+    /// Constructed only by the host after an explicit upgrade request.
+    #[serde(skip)]
+    UpgradePluginFeature {
+        pin: Box<PluginFeature>,
+        expansion: Vec<Command>,
+    },
     GroupCreate {
         group: BodyGroup,
     },

@@ -12,6 +12,7 @@ use super::{
     runtime::{self, CallReport, CallSetup, Limits, Runtime},
     wasm_check,
 };
+mod upgrade;
 use crate::cad_ir::Command;
 use serde::Serialize;
 use std::{
@@ -20,6 +21,7 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
+pub use upgrade::Upgrade;
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const PENDING_TTL: Duration = Duration::from_secs(15 * 60);
@@ -532,6 +534,25 @@ impl PluginService {
         params: &serde_json::Value,
         input: &CallInput,
     ) -> Result<Plan> {
+        self.plan_with_prefix(
+            id,
+            kind,
+            contribution_id,
+            params,
+            input,
+            format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]),
+        )
+    }
+
+    fn plan_with_prefix(
+        &self,
+        id: &str,
+        kind: PlanKind,
+        contribution_id: &str,
+        params: &serde_json::Value,
+        input: &CallInput,
+        prefix: String,
+    ) -> Result<Plan> {
         let (installed, manifest, granted) = self.loaded(id)?;
         let granted_write = granted.contains(&permissions::Permission::ModelWrite);
         let list = match kind {
@@ -550,7 +571,7 @@ impl PluginService {
             })?;
         let values = forms::resolve_values(&contribution.params, params)
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
-        let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
+
         let context = Self::context(&manifest, &installed, input, &prefix);
         let params_json =
             serde_json::to_string(&values).map_err(|e| output_invalid(id, e.to_string()))?;

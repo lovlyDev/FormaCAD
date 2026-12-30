@@ -4,6 +4,7 @@ import { Button, Modal } from "../../components/ui";
 import type { FieldValue, FormField } from "./api";
 import { formValid, PluginForm } from "./PluginForm";
 import { usePluginUi, type RunTarget } from "./pluginUi";
+import { UpgradeActions } from "./UpgradeActions";
 import { initialValues, pluginText } from "./pluginText";
 
 export function contributionOf(target: RunTarget): { title: string; params: FormField[] } | null {
@@ -47,6 +48,8 @@ export function PluginRunDialog({
       description={t("Plugin {{value0}} {{value1}}", { value0: name, value1: target.plugin.active })}
     >
       <PluginForm fields={contribution.params} values={values} onChange={setValues} translations={translations} disabled={disabled} />
+      {target.kind === "feature" && <UpgradeActions target={target} disabled={disabled}
+        onUpgrade={upgrade => {close(null); onRun({...target, upgrade}, {});}} />}
       <div className="modal-actions">
         <Button onClick={() => close(null)}>{t("Cancel")}</Button>
         <Button

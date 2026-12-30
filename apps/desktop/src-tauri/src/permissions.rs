@@ -119,7 +119,16 @@ pub async fn request_permission(
         (None, None, None) => managed_requests::request(project_id, action, detail, &state)
             .await
             .map(PermissionReply::Managed),
-        (Some(source_id), Some(commit_id), Some(intent)) => {
+        (Some(source_id), Some(commit_id), Some(mut intent)) => {
+            if let folder::Intent::Plugin { service, .. } = &mut intent {
+                use tauri::Manager;
+                *service = Some(
+                    window
+                        .state::<crate::plugins::PluginState>()
+                        .service
+                        .clone(),
+                );
+            }
             if action != "modify_project" {
                 return Err(AppError::Invalid("Unsupported permission request".into()));
             }

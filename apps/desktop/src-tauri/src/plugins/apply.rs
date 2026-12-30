@@ -70,6 +70,16 @@ pub async fn apply(
     if plan.commands.is_empty() {
         return Ok(project.clone());
     }
+    let request = prepare(project, plan, expected_revision, prompt)?;
+    Ok(crate::modeling::apply::apply(state, request).await?.project)
+}
+
+pub(crate) fn prepare(
+    project: &Project,
+    plan: Plan,
+    expected_revision: Option<String>,
+    prompt: String,
+) -> Result<crate::modeling::apply::ApplyRequest> {
     if project.current_revision != expected_revision {
         return Err(AppError::Invalid(
             "Project changed; retry the CAD edit".into(),
@@ -83,14 +93,20 @@ pub async fn apply(
         .for_plugin(&plan.plugin_id)
         .into());
     }
+    let upgrade = match plan.commands.as_slice() {
+        [crate::cad_ir::Command::UpgradePluginFeature { pin, .. }] => Some(pin.id.clone()),
+        _ => None,
+    };
     let mut request = crate::modeling::commands::prepare_for_snapshot(
         project,
         plan.commands,
         prompt,
         expected_revision,
     )?;
+    request.plugin_change = upgrade;
     if let Some(pin) = plan.plugin_feature {
+        request.plugin_change = Some(pin.id.clone());
         request.program = super::feature::attach(&request.program, pin)?;
     }
-    Ok(crate::modeling::apply::apply(state, request).await?.project)
+    Ok(request)
 }

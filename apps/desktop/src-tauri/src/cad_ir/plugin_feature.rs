@@ -85,3 +85,59 @@ pub(super) fn validate(document: &Document) -> Result<()> {
     }
     Ok(())
 }
+
+/// Replace values in place. Stable IDs preserve downstream references and tree order.
+pub(super) fn replace(
+    doc: &mut Document,
+    pin: &PluginFeature,
+    commands: &[super::Command],
+) -> Result<()> {
+    use super::Command;
+    let invalid = || ValidationError::new(ErrorCode::BrokenReference, Some(pin.id.clone()));
+    let old = doc
+        .plugin_features
+        .iter_mut()
+        .find(|p| p.id == pin.id)
+        .ok_or_else(invalid)?;
+    if old.plugin_id != pin.plugin_id
+        || old.contribution_id != pin.contribution_id
+        || old.feature_ids != pin.feature_ids
+        || old.parameter_ids != pin.parameter_ids
+        || old.dependencies != pin.dependencies
+        || old.schema_version > pin.schema_version
+    {
+        return Err(invalid());
+    }
+    let mut features: HashSet<_> = old.feature_ids.iter().collect();
+    let mut params: HashSet<_> = old.parameter_ids.iter().collect();
+    for command in commands {
+        match command {
+            Command::AddFeature { feature } if features.remove(&feature.id) => {
+                *doc.features
+                    .iter_mut()
+                    .find(|f| f.id == feature.id)
+                    .ok_or_else(invalid)? = feature.clone();
+            }
+            Command::AddParameter { parameter } if params.remove(&parameter.id) => {
+                *doc.parameters
+                    .iter_mut()
+                    .find(|p| p.id == parameter.id)
+                    .ok_or_else(invalid)? = parameter.clone();
+            }
+            Command::AddBody { body }
+                if old.feature_ids.contains(&body.source_feature_id)
+                    && doc.bodies.iter().any(|b| b.id == body.id) => {}
+            Command::SetBodySource {
+                body_id,
+                source_feature_id,
+            } if old.feature_ids.contains(source_feature_id)
+                && doc.bodies.iter().any(|b| b.id == *body_id) => {}
+            _ => return Err(invalid()),
+        }
+    }
+    if !features.is_empty() || !params.is_empty() {
+        return Err(invalid());
+    }
+    *old = pin.clone();
+    Ok(())
+}
