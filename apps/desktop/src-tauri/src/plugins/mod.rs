@@ -7,6 +7,7 @@ pub mod catalog;
 #[cfg(test)]
 mod contract_tests;
 pub mod error;
+mod feature;
 pub mod forms;
 pub mod ipc;
 pub mod journal;

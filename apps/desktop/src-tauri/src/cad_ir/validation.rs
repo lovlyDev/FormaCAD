@@ -536,6 +536,10 @@ impl Document {
             check_identity(&mut ids, &group.id)?;
             check_name(&group.name, &group.id)?;
         }
+        super::plugin_feature::validate(self)?;
+        for pin in &self.plugin_features {
+            check_identity(&mut ids, &pin.id)?;
+        }
         super::groups::validate(&self.groups, &self.bodies)?;
         for feature in &self.features {
             if let Operation::DatumOnReference { anchor, .. } = &feature.operation {

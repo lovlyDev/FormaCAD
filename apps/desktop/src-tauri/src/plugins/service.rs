@@ -116,6 +116,8 @@ pub struct Plan {
     pub title: String,
     pub message: Option<String>,
     pub commands: Vec<Command>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin_feature: Option<crate::cad_ir::PluginFeature>,
     pub report: CallReport,
 }
 
@@ -550,23 +552,23 @@ impl PluginService {
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
         let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
         let context = Self::context(&manifest, &installed, input, &prefix);
-        let params_json = serde_json::Value::Object(values).to_string();
+        let params_json =
+            serde_json::to_string(&values).map_err(|e| output_invalid(id, e.to_string()))?;
         let interface = match kind {
             PlanKind::Feature => ("feature", "build"),
             PlanKind::Command => ("command", "run"),
         };
-        let result = self.runtime().call(
-            self.setup(&installed, &manifest, granted, input),
-            |store, instance| {
-                runtime::call_strings(
-                    store,
-                    instance,
-                    interface.0,
-                    interface.1,
-                    (contribution_id, &params_json, &context),
-                )
-            },
-        );
+        let setup = self.setup(&installed, &manifest, granted, input);
+        let package_sha256 = setup.sha256.clone();
+        let result = self.runtime().call(setup, |store, instance| {
+            runtime::call_strings(
+                store,
+                instance,
+                interface.0,
+                interface.1,
+                (contribution_id, &params_json, &context),
+            )
+        });
         self.journal_call(
             id,
             &installed.active,
@@ -617,6 +619,21 @@ impl PluginService {
             plugin_id: id.to_owned(),
             plugin_name: manifest.name.clone(),
             version: installed.active.clone(),
+            plugin_feature: if kind == PlanKind::Feature && manifest.api == "1.0" {
+                Some(
+                    super::feature::pin(
+                        &manifest,
+                        contribution,
+                        package_sha256,
+                        values,
+                        &prefix,
+                        &commands,
+                    )
+                    .map_err(|message| output_invalid(id, message.into()))?,
+                )
+            } else {
+                None
+            },
             title: contribution.title.clone(),
             message,
             commands,
@@ -675,6 +692,7 @@ impl PluginService {
             plugin_id: id.to_owned(),
             plugin_name: manifest.name.clone(),
             version: installed.active.clone(),
+            plugin_feature: None,
             title: importer.title.clone(),
             message: None,
             commands,

@@ -9,6 +9,7 @@ pub(crate) fn source(revision_id: &str, name: &str, bytes: &[u8]) -> Result<Stri
     let sha256 = format!("{:x}", Sha256::digest(bytes));
     let document = Document {
         groups: Vec::new(),
+        plugin_features: Vec::new(),
         schema_version: 2,
         revision_id: revision_id.into(),
         parameters: Vec::new(),

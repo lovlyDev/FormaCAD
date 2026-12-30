@@ -36,6 +36,14 @@ Check manifest.json against the [schema](../schemas/plugin-manifest-v1.schema.js
 
 Install the package in the plugin manager, review permissions and enable it. For a 1.0 manifest the host selects interfaces ending in @1.0.0 and sends api 1.0 in the context. Installation checks imports against permissions and verifies the declared exports. Calls link only granted imports. WASI is unavailable.
 
-Commands, feature builds, imports, exports and panels can run. For migrations, tools, overlays, events and jobs the host checks for the declared exports but does not invoke them yet. Feature builds return commands without persisting the plugin version in the model tree.
+Commands, feature builds, imports, exports and panels can run. For migrations, tools, overlays, events and jobs the host checks for the declared exports but does not invoke them yet.
 
 Each call uses a fresh Wasmtime instance. Default limits are 256 MiB of memory, 10 seconds and 5,000,000,000 fuel units. Run `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib plugins::tests` to check recording requests, version and permission rejection, and resource exhaustion.
+
+## PluginFeature in CAD IR v2
+
+Select a 1.0 feature, fill in its form and confirm the build. The component returns add_parameter, add_feature, add_body and optionally set_body_source commands. At least one new feature is required. Use a command contribution to edit other entities. New identifiers start with idPrefix.
+
+The host applies commands to the project snapshot through the Command API. In pluginFeatures in the same revision it records the plugin and contribution IDs, exact version and SHA-256 of the package, schema version, resolved form values, generated feature and parameter IDs and external feature dependencies. The package cannot submit this record in place of commands. The host checks references and exclusive ownership before publishing the model and build result through the existing CAD transaction.
+
+An empty list is omitted. Revision diffs include changes to pluginFeatures. Reading the document does not invoke WASM. The v1_expansion_and_pin_survive_serialization_together test checks sphere model serialization, duplicate ownership and missing features. It does not check native geometry.

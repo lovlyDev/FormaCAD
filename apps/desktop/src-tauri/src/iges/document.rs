@@ -10,6 +10,7 @@ pub fn source(revision_id: &str, name: &str, step: &[u8]) -> Result<String> {
         revision_id: revision_id.into(),
         parameters: Vec::new(),
         groups: Vec::new(),
+        plugin_features: Vec::new(),
         features: vec![Feature {
             id: "imported_iges".into(),
             name: name.into(),

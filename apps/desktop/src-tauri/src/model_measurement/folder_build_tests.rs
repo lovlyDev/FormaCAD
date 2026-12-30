@@ -33,6 +33,7 @@ async fn imported_folder(
         .unwrap();
     let document = Document {
         groups: Vec::new(),
+        plugin_features: Vec::new(),
         schema_version: 2,
         revision_id: revision.clone(),
         parameters: vec![],

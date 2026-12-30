@@ -243,6 +243,7 @@ mod tests {
         };
         let document = Document {
             groups: Vec::new(),
+            plugin_features: Vec::new(),
             schema_version: SCHEMA_VERSION,
             revision_id: "revision".into(),
             parameters: vec![],
