@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../../i18n";
 import type { TypedCadFeature } from "../../lib/typedCadDocument";
+import { native } from "../../lib/api";
+import { SelectionActions } from "../plugins/SelectionActions";
 import { copyFeatureCommand } from "./copyFeatureCommand";
 import "./featureCommandMenu.css";
 
@@ -59,6 +61,7 @@ export function FeatureCommandMenu({ target, close }: { target: FeatureMenuTarge
       >
         {t("Copy as command")}
       </button>
+      {native && <SelectionActions id={feature.id} close={close} />}
       {failed && <p role="status">{t("Could not copy the command.")}</p>}
     </div>,
     document.body,

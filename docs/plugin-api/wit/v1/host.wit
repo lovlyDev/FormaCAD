@@ -1,0 +1,13 @@
+/// Everything a plugin may import. A plugin world normally does
+/// `include formacad:plugin/host@1.0.0;` and exports only what it contributes.
+/// Only the interfaces the compiled plugin really calls end up as imports.
+world host {
+    import log;
+    import assets;
+    import model;
+    import selection;
+    import storage;
+    import notifications;
+    import network;
+    import viewport;
+}

@@ -26,17 +26,36 @@ pub(super) mod managed;
 pub(crate) struct ApplyRuntime<'a> {
     tasks: &'a Mutex<HashMap<String, Arc<AtomicBool>>>,
     gate: &'a CadTaskGate,
+    profile: Option<&'a std::path::Path>,
 }
 impl<'a> ApplyRuntime<'a> {
     pub(crate) fn new(
         tasks: &'a Mutex<HashMap<String, Arc<AtomicBool>>>,
         gate: &'a CadTaskGate,
     ) -> Self {
-        Self { tasks, gate }
+        Self {
+            tasks,
+            gate,
+            profile: None,
+        }
     }
 
+    #[cfg(any(
+        windows,
+        all(
+            target_os = "linux",
+            any(target_arch = "x86_64", target_arch = "aarch64")
+        )
+    ))]
+    pub(crate) fn with_profile(mut self, profile: Option<&'a std::path::Path>) -> Self {
+        self.profile = profile;
+        self
+    }
     pub(crate) fn from_state(state: &'a AppState) -> Self {
-        Self::new(&state.tasks, &state.cad_tasks)
+        Self {
+            profile: state.root.parent(),
+            ..Self::new(&state.tasks, &state.cad_tasks)
+        }
     }
 }
 
@@ -113,6 +132,7 @@ pub(crate) async fn apply<H: ApplyHost>(
         }
         PreparedRequest::Apply(prepared) => *prepared,
     };
+    crate::plugins::persistence::guard(H::project(&original), &request, runtime.profile)?;
     let authorization = host.authorize().await?;
     let key = host.task_key();
     let cancel = Arc::new(AtomicBool::new(false));

@@ -1,0 +1,14 @@
+/// Reference world with every export. Real plugins export a subset.
+world plugin {
+    include host;
+    export feature;
+    export command;
+    export importer;
+    export exporter;
+    export panel;
+    export migration;
+    export tool;
+    export overlay;
+    export events;
+    export job;
+}

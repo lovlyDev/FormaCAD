@@ -1,0 +1,7 @@
+/// No permission. Writes one line into the local plugin journal.
+/// Lines are truncated to 2000 bytes; at most 200 lines per call are kept.
+interface log {
+    use types.{level};
+
+    write: func(level: level, message: string);
+}

@@ -2135,6 +2135,16 @@ export default function App() {
         ]}
       />
       <PluginHost
+        folderPlugin={async request => {
+          if (sourceBinding?.kind !== "folder" || sourceBinding.projectId !== request.projectId) return;
+          await folderWrite.write(sourceBinding, { kind: "plugin", request }, request.prompt, () =>
+            folderConfirmation.confirm(sourceBinding, {
+              title: t("Run plugin operation"),
+              description: t("The plugin proposes CAD operations. FormaCAD checks them, builds the geometry and saves one revision."),
+              detail: request.prompt,
+            }),
+          );
+        }}
         project={project}
         disabled={editingBlocked}
         ask={ask}

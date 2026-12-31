@@ -1,0 +1,6 @@
+/// Permission `selection.read`.
+interface selection {
+    /// Current viewer selection as a JSON array of
+    /// `{"kind":"body"|"face"|"edge","bodyId":"…","key":"…"}` objects.
+    current: func() -> string;
+}

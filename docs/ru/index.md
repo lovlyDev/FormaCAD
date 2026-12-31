@@ -35,6 +35,7 @@
 ## Разработчику
 
 - [Платформа плагинов](plugin-platform.md): спецификация формата `.cadplugin`, `manifest.json`, прав, интерфейса хоста, публикации через GitHub и каталога `plugins.formacad.ru`.
+- [Plugin API 1.0](plugin-api-v1.md)
 - [Руководство автора плагина](plugin-authoring.md): структура проекта, сборка в WASM-компонент, manifest, проверка и релиз на GitHub.
 - [Архитектура](architecture.md): границы React, Rust, worker и CAD-ядра.
 - [Карта кода и маршруты данных](internals.md): модули и цепочка изменения модели.

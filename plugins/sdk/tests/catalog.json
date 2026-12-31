@@ -1,0 +1,8 @@
+{
+  "api": "1.0",
+  "features": {
+    "ball": {"shape":"sphere", "name":"Шар", "radius":{"input":"radius"}},
+    "pin": {"shape":"cylinder", "name":"Pin", "radius":2.5, "height":{"input":"height"}},
+    "plate": {"shape":"block", "name":"Plate", "width":10.0, "depth":8.0, "height":2.0}
+  }
+}

@@ -85,20 +85,6 @@ pub fn to_strings(set: &PermissionSet) -> Vec<String> {
     set.iter().map(Permission::as_string).collect()
 }
 
-/// WIT package all host imports and plugin exports must belong to. The
-/// package version stays 0.1.0 across additive plugin-api minors so that
-/// existing components keep linking; see `docs/plugin-api/wit`.
-pub const WIT_PACKAGE: &str = "formacad:plugin";
-pub const WIT_VERSION: &str = "0.1.0";
-
-/// First plugin-api minor that provides an interface; older ones are 0.1.
-pub fn interface_since(interface: &str) -> (u64, u64) {
-    match interface {
-        "viewport" => (0, 2),
-        _ => (0, 1),
-    }
-}
-
 /// The import is not part of the host contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnknownImport;
@@ -199,8 +185,6 @@ mod tests {
             import_requirement("viewport"),
             Ok(Some(Requirement::Exact(Permission::ViewportCapture)))
         );
-        assert_eq!(interface_since("viewport"), (0, 2));
-        assert_eq!(interface_since("model"), (0, 1));
         assert!(import_requirement("filesystem").is_err());
     }
 }

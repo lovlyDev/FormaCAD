@@ -3,6 +3,7 @@ import type {FolderSourceRef} from "./contract";
 import type {ReviewPlan} from "../agents/review/plan/reviewPlan";
 
 export type FolderWriteIntent=
+ | Readonly<{kind:"plugin";request:ReturnType<typeof import("../plugins/api").pluginRequest>}>
  | Readonly<{kind:"model";program:string;prompt:string;expectedRevision:string|null;reviewPlan?:ReviewPlan|null}>
  | Readonly<{kind:"commands";commands:readonly object[];prompt:string;expectedRevision:string}>
  | Readonly<{kind:"history";direction:"undo"|"redo";expectedRevision:string|null}>;

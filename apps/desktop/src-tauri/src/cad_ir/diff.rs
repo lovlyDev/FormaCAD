@@ -2,7 +2,7 @@
 //!
 //! IDs, rather than positions in the feature tree, identify entities. Positions
 //! are retained in each snapshot because feature order is meaningful to rebuilds.
-use super::{Body, BodyGroup, Document, Feature, Parameter, Result};
+use super::{Body, BodyGroup, Document, Feature, Parameter, PluginFeature, Result};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -31,6 +31,8 @@ pub struct DocumentDiff {
     pub bodies: Vec<EntityChange<Body>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<EntityChange<BodyGroup>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub plugin_features: Vec<EntityChange<PluginFeature>>,
 }
 
 impl DocumentDiff {
@@ -39,6 +41,7 @@ impl DocumentDiff {
             && self.features.is_empty()
             && self.bodies.is_empty()
             && self.groups.is_empty()
+            && self.plugin_features.is_empty()
     }
 }
 
@@ -53,6 +56,9 @@ pub fn diff_documents(before: &Document, after: &Document) -> Result<DocumentDif
         parameters: changes(&before.parameters, &after.parameters, |p| &p.id),
         features: changes(&before.features, &after.features, |f| &f.id),
         bodies: changes(&before.bodies, &after.bodies, |b| &b.id),
+        plugin_features: changes(&before.plugin_features, &after.plugin_features, |pin| {
+            &pin.id
+        }),
         groups: changes(&before.groups, &after.groups, |group| &group.id),
     })
 }
@@ -116,6 +122,7 @@ mod tests {
     fn document() -> Document {
         Document {
             groups: Vec::new(),
+            plugin_features: Vec::new(),
             schema_version: SCHEMA_VERSION,
             revision_id: "first".into(),
             parameters: vec![Parameter {

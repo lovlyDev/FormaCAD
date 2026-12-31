@@ -1,5 +1,7 @@
 # Руководство автора плагина
 
+[Plugin API 1.0, SDK и команды CLI](plugin-api-v1.md)
+
 [Документация](index.md) · [English](../en/plugin-authoring.md) · [Спецификация](plugin-platform.md) · [Плагины для пользователя](plugins.md)
 
 Плагин FormaCAD — WebAssembly-компонент с контрактом plugin-api 0.2 — [`formacad:plugin`](../plugin-api/wit/formacad-plugin.wit), упакованный в `.cadplugin`. Полный рабочий пример — [`plugins/examples/simple-gear`](../../plugins/examples/simple-gear/src/lib.rs): шестерня из обычных операций CAD IR.

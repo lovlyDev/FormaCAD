@@ -85,7 +85,8 @@ impl FolderProject {
         );
         Ok(
             match repository_apply::apply(
-                ApplyRuntime::new(runtime.tasks, runtime.gate),
+                ApplyRuntime::new(runtime.tasks, runtime.gate)
+                    .with_profile(runtime.runtime_root.parent()),
                 &host,
                 request,
             )

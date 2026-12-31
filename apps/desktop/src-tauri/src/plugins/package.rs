@@ -179,7 +179,13 @@ pub fn read(bytes: &[u8], app_version: &str) -> Result<Package> {
             ));
         }
     }
-    for name in files.keys() {
+    for (name, bytes) in &files {
+        if manifest.api == "1.0"
+            && name.ends_with(".wgsl")
+            && super::overlay::color(bytes).is_none()
+        {
+            return Err(bad("PLUGIN_OUTPUT_INVALID", "Unsupported WGSL resource"));
+        }
         let allowed = name == "manifest.json"
             || *name == manifest.entry
             || Some(name.as_str()) == icon

@@ -161,6 +161,7 @@ fn sketch_commands_are_atomic_and_keep_parameter_bindings() {
     let (points, lines, constraints) = rectangle();
     let current = Document {
         groups: Vec::new(),
+        plugin_features: Vec::new(),
         schema_version: SCHEMA_VERSION,
         revision_id: "current".into(),
         parameters: vec![Parameter {

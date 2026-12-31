@@ -1,0 +1,8 @@
+/// Export for `contributes.exporters`. Requires `file.export` and `model.read`.
+interface exporter {
+    use types.{plugin-error};
+
+    /// `document-json` is the current CAD IR v2 document. Returns the bytes
+    /// CAD writes to the path the user picked.
+    export-file: func(exporter-id: string, document-json: string, params-json: string, context-json: string) -> result<list<u8>, plugin-error>;
+}

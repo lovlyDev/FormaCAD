@@ -48,6 +48,10 @@ export interface PluginManifest {
   api: string;
   permissions: string[];
   contributes: {
+    tools?: Contribution[];
+    overlays?: Contribution[];
+    jobs?: Contribution[];
+    events?: { id: string; topic: "project-opened" | "revision-changed" | "selection-changed" }[];
     features: Contribution[];
     commands: Contribution[];
     importers: FormatContribution[];
@@ -130,17 +134,20 @@ export const uninstallPlugin = (id: string, version?: string) =>
   invoke<void>("plugins_uninstall", { id, version: version ?? null });
 export const pluginJournal = (id?: string) => invoke<JournalEntry[]>("plugins_journal", { id: id ?? null });
 
-export function runPlugin(request: {
+export function pluginRequest(request: {
+  upgrade?: { operationId: string; targetVersion: string };
   project: Project;
   pluginId: string;
-  kind: "feature" | "command";
+  kind: "feature" | "command" | {tool: "begin" | "update" | "confirm" | "cancel"};
+  source?: {sourceId: string; commitId: string};
   contributionId: string;
   params: Record<string, FieldValue>;
   prompt: string;
   selection?: unknown;
 }) {
-  return invoke<RunOutcome>("plugins_run", {
-    request: {
+  return {
+      upgrade: request.upgrade,
+      source: request.source,
       projectId: request.project.id,
       pluginId: request.pluginId,
       kind: request.kind,
@@ -150,8 +157,11 @@ export function runPlugin(request: {
       prompt: request.prompt,
       locale: getLocale(),
       selection: request.selection ?? null,
-    },
-  });
+  };
+}
+
+export function runPlugin(request: Parameters<typeof pluginRequest>[0]) {
+  return invoke<RunOutcome>("plugins_run", { request: pluginRequest(request) });
 }
 
 export function importWithPlugin(request: {

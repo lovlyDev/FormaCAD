@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { native } from "../../lib/api";
 import { listPlugins, type PluginSummary } from "./api";
 import { usePluginUi, type RunKind } from "./pluginUi";
+import { usePluginOverlay } from "./overlayState";
 import { pluginText } from "./pluginText";
 
 export interface PaletteCommand {
@@ -31,6 +32,14 @@ export function pluginPaletteCommands(plugins: PluginSummary[], close: () => voi
         },
       });
       return [
+        ...(c.overlays ?? []).map(item => ({
+          label: t("{{value0}}: toggle overlay {{value1}}", {value0: name,value1: text(item.title)}),
+          run: () => { close(); usePluginOverlay.getState().toggle({
+            pluginId: plugin.manifest.id, version: plugin.active, contributionId: item.id,
+          }); },
+        })),
+        ...(c.jobs ?? []).map(item => action("job", item.id, item.title, "{{value0}}: job {{value1}}")),
+        ...(c.tools ?? []).map(item => action("tool", item.id, item.title, "{{value0}}: tool {{value1}}")),
         ...c.features.map((item) => action("feature", item.id, item.title, "{{value0}}: {{value1}}")),
         ...c.commands.map((item) => action("command", item.id, item.title, "{{value0}}: {{value1}}")),
         ...c.importers.map((item) => action("import", item.id, item.title, "{{value0}}: import {{value1}}")),

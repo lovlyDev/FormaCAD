@@ -12,11 +12,16 @@ import {
   installFromLink,
   listPlugins,
   runPlugin,
+  pluginRequest,
   takePendingLink,
   type FieldValue,
   type Notice,
 } from "./api";
 import { OrbitCaptureDialog, type CaptureRequest } from "./capture/OrbitCaptureDialog";
+import { usePluginEvents } from "./usePluginEvents";
+import { JobStatus } from "./JobStatus";
+import { usePluginJob } from "./usePluginJob";
+import { usePluginOverlay } from "./overlayState";
 import { PluginInstallDialog } from "./PluginInstallDialog";
 import { PluginPanelDialog } from "./PluginPanelDialog";
 import { contributionOf, PluginRunDialog } from "./PluginRunDialog";
@@ -47,7 +52,9 @@ export function PluginHost({
   notify,
   fail,
   scene,
+  folderPlugin,
 }: {
+  folderPlugin: (request: ReturnType<typeof pluginRequest>) => Promise<void>;
   project: Project | null;
   disabled: boolean;
   ask: Ask;
@@ -56,6 +63,15 @@ export function PluginHost({
   /** Model shown in the 3D view, for `viewport.capture` recordings. */
   scene: () => THREE.Object3D | null;
 }) {
+  usePluginEvents(notify, fail);
+  const job = usePluginJob(notify,fail);
+  const overlayError = usePluginOverlay(s => s.error);
+  useEffect(() => {
+    if (overlayError) {
+      usePluginOverlay.setState({error: null});
+      fail(errorText(overlayError));
+    }
+  }, [overlayError,fail]);
   const showPreview = usePluginUi((state) => state.showPreview);
   const [capture, setCapture] = useState<CaptureRequest | null>(null);
 
@@ -94,8 +110,24 @@ export function PluginHost({
     }
     const name = pluginText(target.plugin.translations, target.plugin.manifest.name);
     const title = pluginText(target.plugin.translations, contribution.title);
-    const prompt = t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
-    const setProject = useWorkspace.getState().setProject;
+    const prompt = target.upgrade ? t("Upgrade {{value0}} to {{value1}}", {value0: target.upgrade.operationId, value1: target.upgrade.targetVersion}) : t("Plugin {{value0}} {{value1}}: {{value2}}", { value0: name, value1: target.plugin.active, value2: title });
+    const {setProject, sourceBinding} = useWorkspace.getState();
+    if (target.kind === "job") {
+      job.start(target, values, title, selectionForPlugins());
+      return;
+    }
+    if (sourceBinding?.kind === "folder") {
+      if (target.kind === "export" || target.kind === "import") {
+        fail(t("PLUGIN_FOLDER_UNAVAILABLE"));
+        return;
+      }
+      void folderPlugin(pluginRequest({
+        project: base, pluginId: target.plugin.manifest.id, kind: target.kind === "tool" ? {tool: "confirm"} : target.kind,
+        contributionId: target.contributionId, params: values, prompt,
+        selection: target.selection ?? selectionForPlugins(), upgrade: target.upgrade,
+      })).catch((error: unknown) => fail(errorText(error)));
+      return;
+    }
     if (target.kind === "export") {
       void ask(t("Export with a plugin"), t("The plugin receives the current model and returns the file contents."), prompt, async () => {
         const result = await exportWithPlugin({
@@ -122,13 +154,14 @@ export function PluginHost({
                 title: t("Choose a file to import"),
               })
             : await runPlugin({
+                upgrade: target.upgrade,
                 project: base,
                 pluginId: target.plugin.manifest.id,
-                kind: target.kind === "command" ? "command" : "feature",
+                kind: target.kind === "tool" ? {tool: "confirm"} : target.kind === "command" ? "command" : "feature",
                 contributionId: target.contributionId,
                 params: values,
                 prompt,
-                selection: selectionForPlugins(),
+                selection: target.selection ?? selectionForPlugins(),
               });
         if (!outcome) return;
         if (outcome.project) setProject(outcome.project);
@@ -151,13 +184,14 @@ export function PluginHost({
 
   return (
     <>
+      {job.status && <JobStatus {...job.status} cancel={job.cancel} />}
       <PluginInstallDialog onInstalled={notify} />
       <PluginRunDialog disabled={disabled} onRun={run} />
       {capture && (
         <OrbitCaptureDialog request={capture} scene={scene} onDone={() => setCapture(null)} notify={notify} fail={fail} />
       )}
       <PluginPanelDialog
-        projectId={project?.id ?? null}
+        projectId={useWorkspace.getState().sourceBinding?.kind === "folder" ? null : project?.id ?? null}
         disabled={disabled}
         onCommand={(pluginId, commandId, values) => {
           void listPlugins().then((plugins) => {

@@ -1,5 +1,7 @@
 # Plugin author guide
 
+[Plugin API 1.0, SDK and CLI commands](plugin-api-v1.md)
+
 [Documentation](index.md) · [Русский](../ru/plugin-authoring.md) · [Specification](plugin-platform.md) · [Plugins for users](plugins.md)
 
 A FormaCAD plugin is a WebAssembly component implementing plugin-api 0.2 — [`formacad:plugin`](../plugin-api/wit/formacad-plugin.wit), packed as `.cadplugin`. A complete working example is [`plugins/examples/simple-gear`](../../plugins/examples/simple-gear/src/lib.rs): a gear built from ordinary CAD IR operations.

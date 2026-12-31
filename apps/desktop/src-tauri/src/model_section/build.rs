@@ -117,6 +117,7 @@ async fn section_inner_source<'a>(
     let workspace = Workspace::create(&state.root, project_id)?;
     let document = Document {
         groups: Vec::new(),
+        plugin_features: Vec::new(),
         schema_version: 2,
         revision_id: expected_revision.into(),
         parameters: vec![],

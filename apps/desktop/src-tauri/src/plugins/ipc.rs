@@ -18,7 +18,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     service: &Arc<PluginService>,
     work: impl FnOnce(&PluginService) -> super::error::Result<T> + Send + 'static,
 ) -> Result<T> {
@@ -192,6 +192,9 @@ pub struct CaptureTicket {
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunRequest {
+    pub source: Option<super::snapshot::Source>,
+    #[serde(default)]
+    pub upgrade: Option<super::service::Upgrade>,
     pub project_id: String,
     pub plugin_id: String,
     pub kind: PlanKind,
@@ -208,18 +211,33 @@ pub struct RunRequest {
 /// must have obtained the `modify_project` approval first (same as any edit).
 #[tauri::command]
 pub async fn plugins_run(
+    window: tauri::WebviewWindow,
+    sources: State<'_, crate::project_repository::window_sources::WindowSources>,
     request: RunRequest,
     plugins: State<'_, PluginState>,
     state: State<'_, AppState>,
     app: tauri::AppHandle,
 ) -> Result<RunOutcome> {
-    let (input, project) = super::apply::input(
-        &state,
-        Some(&request.project_id),
-        &request.locale,
-        request.selection,
-    )
-    .await?;
+    let (input, project) = if let Some(source) = request.source {
+        if !request.kind.preview() {
+            return Err(AppError::Invalid("PROJECT_SNAPSHOT_CHANGED".into()));
+        }
+        let project = source
+            .read(&sources, window.label(), &request.project_id)
+            .await?;
+        (
+            super::snapshot::input(&project, &request.locale, request.selection),
+            Some(project),
+        )
+    } else {
+        super::apply::input(
+            &state,
+            Some(&request.project_id),
+            &request.locale,
+            request.selection,
+        )
+        .await?
+    };
     let project = project.ok_or_else(|| AppError::Invalid("Project not found".into()))?;
     if input.revision_id != request.expected_revision {
         return Err(AppError::Invalid(
@@ -233,6 +251,15 @@ pub async fn plugins_run(
         request.params,
     );
     let plan = blocking(&plugins.service, move |s| {
+        if let Some(upgrade) = request.upgrade {
+            if kind != PlanKind::Feature {
+                return Err(PluginError::host(
+                    "PLUGIN_UPGRADE_INVALID",
+                    "Expected feature",
+                ));
+            }
+            return s.upgrade(&plugin_id, &contribution, &upgrade, &input);
+        }
         s.plan(&plugin_id, kind, &contribution, &params, &input)
     })
     .await?;

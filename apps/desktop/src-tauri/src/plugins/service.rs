@@ -12,6 +12,10 @@ use super::{
     runtime::{self, CallReport, CallSetup, Limits, Runtime},
     wasm_check,
 };
+mod background;
+mod overlay;
+pub use background::Progress;
+mod upgrade;
 use crate::cad_ir::Command;
 use serde::Serialize;
 use std::{
@@ -20,6 +24,7 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
+pub use upgrade::Upgrade;
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const PENDING_TTL: Duration = Duration::from_secs(15 * 60);
@@ -116,6 +121,8 @@ pub struct Plan {
     pub title: String,
     pub message: Option<String>,
     pub commands: Vec<Command>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin_feature: Option<crate::cad_ir::PluginFeature>,
     pub report: CallReport,
 }
 
@@ -436,6 +443,7 @@ impl PluginService {
             );
         }
         let manifest = self.store.manifest(id, &installed.active, APP_VERSION)?;
+
         let accepted = permissions::parse_all(&installed.accepted_permissions)?;
         let granted: PermissionSet = manifest
             .permission_set()?
@@ -461,6 +469,7 @@ impl PluginService {
             .unwrap_or_default();
         let model_read = granted.contains(&permissions::Permission::ModelRead);
         CallSetup {
+            v1: manifest.api == "1.0",
             plugin_id: manifest.id.clone(),
             version: installed.active.clone(),
             sha256,
@@ -474,9 +483,14 @@ impl PluginService {
         }
     }
 
-    fn context(installed: &Installed, input: &CallInput, prefix: &str) -> String {
+    fn context(
+        manifest: &Manifest,
+        installed: &Installed,
+        input: &CallInput,
+        prefix: &str,
+    ) -> String {
         serde_json::json!({
-            "api": "0.1",
+            "api": if manifest.api == "1.0" { "1.0" } else { runtime::compat_v0::CONTEXT_API },
             "locale": input.locale,
             "revisionId": input.revision_id,
             "idPrefix": prefix,
@@ -523,11 +537,31 @@ impl PluginService {
         params: &serde_json::Value,
         input: &CallInput,
     ) -> Result<Plan> {
+        self.plan_with_prefix(
+            id,
+            kind,
+            contribution_id,
+            params,
+            input,
+            format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]),
+        )
+    }
+
+    fn plan_with_prefix(
+        &self,
+        id: &str,
+        kind: PlanKind,
+        contribution_id: &str,
+        params: &serde_json::Value,
+        input: &CallInput,
+        prefix: String,
+    ) -> Result<Plan> {
         let (installed, manifest, granted) = self.loaded(id)?;
         let granted_write = granted.contains(&permissions::Permission::ModelWrite);
         let list = match kind {
             PlanKind::Feature => &manifest.contributes.features,
             PlanKind::Command => &manifest.contributes.commands,
+            PlanKind::Tool(_) => &manifest.contributes.tools,
         };
         let contribution = list
             .iter()
@@ -541,25 +575,33 @@ impl PluginService {
             })?;
         let values = forms::resolve_values(&contribution.params, params)
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
-        let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
-        let context = Self::context(&installed, input, &prefix);
-        let params_json = serde_json::Value::Object(values).to_string();
+
+        let context = Self::context(&manifest, &installed, input, &prefix);
+        let params_json =
+            serde_json::to_string(&values).map_err(|e| output_invalid(id, e.to_string()))?;
         let interface = match kind {
             PlanKind::Feature => ("feature", "build"),
             PlanKind::Command => ("command", "run"),
+            PlanKind::Tool(_) => ("tool", "handle"),
         };
-        let result = self.runtime().call(
-            self.setup(&installed, &manifest, granted, input),
-            |store, instance| {
-                runtime::call_strings(
+        let setup = self.setup(&installed, &manifest, granted, input);
+        let package_sha256 = setup.sha256.clone();
+        let result = self.runtime().call(setup, |store, instance| {
+            if let PlanKind::Tool(phase) = kind {
+                return runtime::v1::tool::handle(
                     store,
                     instance,
-                    interface.0,
-                    interface.1,
-                    (contribution_id, &params_json, &context),
-                )
-            },
-        );
+                    (contribution_id, phase, &params_json, &context),
+                );
+            }
+            runtime::call_strings(
+                store,
+                instance,
+                interface.0,
+                interface.1,
+                (contribution_id, &params_json, &context),
+            )
+        });
         self.journal_call(
             id,
             &installed.active,
@@ -572,7 +614,7 @@ impl PluginService {
         let (output, report) = result?;
         let (message, commands) = match kind {
             PlanKind::Feature => (None, parse_commands(id, &output)?),
-            PlanKind::Command => {
+            PlanKind::Command | PlanKind::Tool(_) => {
                 #[derive(serde::Deserialize)]
                 #[serde(deny_unknown_fields)]
                 struct CommandPlan {
@@ -593,6 +635,12 @@ impl PluginService {
                 )
             }
         };
+        if kind.preview() && (!commands.is_empty() || report.capture.is_some()) {
+            return Err(output_invalid(
+                id,
+                "Only confirmation may return commands or capture".into(),
+            ));
+        }
         if !commands.is_empty() && !granted_write {
             return Err(output_invalid(
                 id,
@@ -610,6 +658,21 @@ impl PluginService {
             plugin_id: id.to_owned(),
             plugin_name: manifest.name.clone(),
             version: installed.active.clone(),
+            plugin_feature: if kind == PlanKind::Feature && manifest.api == "1.0" {
+                Some(
+                    super::feature::pin(
+                        &manifest,
+                        contribution,
+                        package_sha256,
+                        values,
+                        &prefix,
+                        &commands,
+                    )
+                    .map_err(|message| output_invalid(id, message.into()))?,
+                )
+            } else {
+                None
+            },
             title: contribution.title.clone(),
             message,
             commands,
@@ -640,7 +703,7 @@ impl PluginService {
         let values = forms::resolve_values(&importer.params, params)
             .map_err(|e| PluginError::host("PLUGIN_PARAMS_INVALID", e).for_plugin(id))?;
         let prefix = format!("p{}_", &uuid::Uuid::new_v4().simple().to_string()[..10]);
-        let context = Self::context(&installed, input, &prefix);
+        let context = Self::context(&manifest, &installed, input, &prefix);
         let params_json = serde_json::Value::Object(values).to_string();
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
@@ -668,6 +731,7 @@ impl PluginService {
             plugin_id: id.to_owned(),
             plugin_name: manifest.name.clone(),
             version: installed.active.clone(),
+            plugin_feature: None,
             title: importer.title.clone(),
             message: None,
             commands,
@@ -699,7 +763,7 @@ impl PluginService {
             PluginError::host("PLUGIN_NEEDS_CAD_IR", "Export needs a CAD IR v2 model")
                 .for_plugin(id)
         })?;
-        let context = Self::context(&installed, input, "");
+        let context = Self::context(&manifest, &installed, input, "");
         let params_json = serde_json::Value::Object(values).to_string();
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
@@ -737,7 +801,7 @@ impl PluginService {
                     .for_plugin(id),
             );
         }
-        let context = Self::context(&installed, input, "");
+        let context = Self::context(&manifest, &installed, input, "");
         let result = self.runtime().call(
             self.setup(&installed, &manifest, granted, input),
             |store, instance| runtime::call_panel(store, instance, (panel_id, &context)),
@@ -763,6 +827,13 @@ impl PluginService {
 pub enum PlanKind {
     Feature,
     Command,
+    Tool(runtime::v1::tool::Phase),
+}
+
+impl PlanKind {
+    pub fn preview(self) -> bool {
+        matches!(self,Self::Tool(phase) if phase!=runtime::v1::tool::Phase::Confirm)
+    }
 }
 
 fn not_installed(id: &str) -> PluginError {

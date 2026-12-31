@@ -62,6 +62,7 @@ import {
 import { ModalTransform } from "../transform/viewport/ModalTransform";
 import { TransformHud } from "../transform/viewport/TransformHud";
 import { AdjustLastPanel } from "../adjust-last/AdjustLastPanel";
+import { PluginOverlay } from "../plugins/PluginOverlay";
 import { DatumOverlay } from "../add-menu/datum/DatumOverlay";
 import {
   RegionSelectController,
@@ -544,6 +545,7 @@ export default function Viewer({
           </>
         )}
         {grid && <AdaptiveGrid object={object} gridColor={palette.grid} majorColor={palette.gridMajor} />}
+        {!comparison && interactive && <PluginOverlay object={object} light={light} />}
         {!comparison && interactive && <DatumOverlay object={object} light={light} />}
         <SectionScene
           object={object}

@@ -1,0 +1,6 @@
+/// Notifications do not carry a model write capability.
+interface events {
+    use types.{plugin-error};
+    enum topic { project-opened, revision-changed, selection-changed }
+    receive: func(subscription-id: string, event: topic, context-json: string) -> result<_, plugin-error>;
+}

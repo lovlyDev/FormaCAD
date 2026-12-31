@@ -9,6 +9,11 @@ use crate::{core::Result, project_repository::window_sources::WindowSources};
     deny_unknown_fields
 )]
 pub enum Intent {
+    Plugin {
+        request: Box<crate::plugins::ipc::RunRequest>,
+        #[serde(skip)]
+        service: Option<std::sync::Arc<crate::plugins::service::PluginService>>,
+    },
     Model {
         program: String,
         prompt: String,

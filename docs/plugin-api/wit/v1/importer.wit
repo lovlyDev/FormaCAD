@@ -1,0 +1,9 @@
+/// Export for `contributes.importers`. Requires `file.import`.
+interface importer {
+    use types.{plugin-error};
+
+    /// `data` holds the bytes of the single file the user picked.
+    /// Returns a JSON array of Command API commands that add the imported
+    /// geometry to the current project.
+    import-file: func(importer-id: string, file-name: string, data: list<u8>, params-json: string, context-json: string) -> result<string, plugin-error>;
+}

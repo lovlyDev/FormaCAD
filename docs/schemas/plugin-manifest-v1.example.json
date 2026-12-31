@@ -1,0 +1,61 @@
+{
+  "$schema": "./plugin-manifest-v1.schema.json",
+  "id": "spur-gear",
+  "name": "Spur Gear",
+  "version": "1.2.0",
+  "description": "Parametric involute spur gears with a bore and keyway.",
+  "categories": [
+    "modeling",
+    "library"
+  ],
+  "author": {
+    "name": "Ivan Petrov",
+    "github": "ivan-petrov"
+  },
+  "repository": "https://github.com/ivan-petrov/formacad-spur-gear",
+  "license": "MIT",
+  "icon": "lucide:cog",
+  "iconColor": "#7c3aed",
+  "minAppVersion": "1.7.0-beta.1",
+  "api": "1.0",
+  "entry": "plugin.wasm",
+  "permissions": [
+    "model.write",
+    "selection.read"
+  ],
+  "contributes": {
+    "features": [
+      {
+        "id": "gear",
+        "title": "Gear",
+        "schemaVersion": 1,
+        "migration": true,
+        "params": []
+      }
+    ],
+    "tools": [
+      {
+        "id": "place",
+        "title": "Place"
+      }
+    ],
+    "events": [
+      {
+        "id": "changed",
+        "topic": "selection-changed"
+      }
+    ],
+    "jobs": [
+      {
+        "id": "report",
+        "title": "Report"
+      }
+    ],
+    "overlays": [
+      {
+        "id": "axes",
+        "title": "Axes"
+      }
+    ]
+  }
+}

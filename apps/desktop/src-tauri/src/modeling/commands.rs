@@ -57,6 +57,7 @@ pub(crate) fn prepare_for_snapshot(
         }
         None => Document {
             groups: Vec::new(),
+            plugin_features: Vec::new(),
             schema_version: SCHEMA_VERSION,
             revision_id: uuid::Uuid::new_v4().to_string(),
             parameters: Vec::new(),

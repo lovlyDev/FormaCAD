@@ -1,0 +1,8 @@
+/// Return a list of declarative primitives. Coordinates are in CAD millimetres.
+interface overlay {
+    use types.{plugin-error};
+    enum theme { light, dark }
+    record point { x: f64, y: f64, z: f64 }
+    record segment { start: point, end: point }
+    draw: func(overlay-id: string, palette: theme, context-json: string) -> result<list<segment>, plugin-error>;
+}

@@ -70,51 +70,43 @@ pub async fn apply(
     if plan.commands.is_empty() {
         return Ok(project.clone());
     }
+    let request = prepare(project, plan, expected_revision, prompt)?;
+    Ok(crate::modeling::apply::apply(state, request).await?.project)
+}
+
+pub(crate) fn prepare(
+    project: &Project,
+    plan: Plan,
+    expected_revision: Option<String>,
+    prompt: String,
+) -> Result<crate::modeling::apply::ApplyRequest> {
     if project.current_revision != expected_revision {
         return Err(AppError::Invalid(
             "Project changed; retry the CAD edit".into(),
         ));
     }
-    let request = match (&expected_revision, typed_document(project)) {
-        (Some(revision), Some(_)) => {
-            crate::modeling::commands::prepare(
-                state,
-                project.id.clone(),
-                plan.commands,
-                prompt,
-                revision.clone(),
-            )
-            .await?
-        }
-        (None, _) => {
-            // Empty project: the plan builds the first CAD IR v2 document.
-            let base = Document {
-                groups: Vec::new(),
-                schema_version: crate::cad_ir::SCHEMA_VERSION,
-                revision_id: "plugin-base".into(),
-                parameters: vec![],
-                features: vec![],
-                bodies: vec![],
-            };
-            let next = uuid::Uuid::new_v4().to_string();
-            let document =
-                crate::cad_ir::apply_commands(&base, "plugin-base", &next, &plan.commands)
-                    .map_err(crate::cad_ir::app_error)?;
-            crate::modeling::apply::ApplyRequest::new(
-                project.id.clone(),
-                serde_json::to_string(&document)?,
-                prompt,
-                None,
-            )
-        }
-        (Some(_), None) => {
-            return Err(PluginError::host(
-                "PLUGIN_NEEDS_CAD_IR",
-                "The current revision is not a CAD IR v2 model (for example an imported mesh)",
-            )
-            .for_plugin(&plan.plugin_id)
-            .into())
-        }
+    if expected_revision.is_some() && typed_document(project).is_none() {
+        return Err(PluginError::host(
+            "PLUGIN_NEEDS_CAD_IR",
+            "The current revision is not a CAD IR v2 model (for example an imported mesh)",
+        )
+        .for_plugin(&plan.plugin_id)
+        .into());
+    }
+    let upgrade = match plan.commands.as_slice() {
+        [crate::cad_ir::Command::UpgradePluginFeature { pin, .. }] => Some(pin.id.clone()),
+        _ => None,
     };
-    Ok(crate::modeling::apply::apply(state, request).await?.project)
+    let mut request = crate::modeling::commands::prepare_for_snapshot(
+        project,
+        plan.commands,
+        prompt,
+        expected_revision,
+    )?;
+    request.plugin_change = upgrade;
+    if let Some(pin) = plan.plugin_feature {
+        request.plugin_change = Some(pin.id.clone());
+        request.program = super::feature::attach(&request.program, pin)?;
+    }
+    Ok(request)
 }

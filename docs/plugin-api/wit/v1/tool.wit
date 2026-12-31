@@ -1,0 +1,6 @@
+/// Interactive tools propose commands only on confirmation.
+interface tool {
+    use types.{plugin-error};
+    enum phase { begin, update, confirm, cancel }
+    handle: func(tool-id: string, stage: phase, input-json: string, context-json: string) -> result<string, plugin-error>;
+}

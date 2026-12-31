@@ -9,6 +9,7 @@ type Opening = Extract<ProjectSourceBinding, { kind: "folder" }>;
 function commandFor(intent: FolderWriteIntent): FolderWriteCommand {
   switch (intent.kind) {
     case "model": return "program";
+    case "plugin":
     case "commands": return "commands";
     case "history": return intent.direction;
   }

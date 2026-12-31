@@ -6,6 +6,8 @@ pub mod assets;
 mod datum;
 pub mod datum_anchor;
 mod groups;
+pub mod plugin_feature;
+pub use plugin_feature::PluginFeature;
 pub mod pattern;
 pub use groups::BodyGroup;
 pub(crate) mod mirror_features;
@@ -75,6 +77,8 @@ pub struct Document {
     pub bodies: Vec<Body>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<BodyGroup>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plugin_features: Vec<PluginFeature>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -394,6 +398,12 @@ pub enum DimensionField {
     deny_unknown_fields
 )]
 pub enum Command {
+    /// Constructed only by the host after an explicit upgrade request.
+    #[serde(skip)]
+    UpgradePluginFeature {
+        pin: Box<PluginFeature>,
+        expansion: Vec<Command>,
+    },
     GroupCreate {
         group: BodyGroup,
     },
