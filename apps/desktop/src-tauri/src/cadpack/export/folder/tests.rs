@@ -160,3 +160,5 @@ async fn unsupported_attachment_refuses_full_export_before_replacing_the_destina
     assert_eq!(error.to_string(), "Unsupported attachment type");
     assert_eq!(fs::read(destination).unwrap(), b"existing output");
 }
+
+mod step;

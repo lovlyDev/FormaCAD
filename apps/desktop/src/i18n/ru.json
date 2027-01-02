@@ -1,4 +1,6 @@
 {
+  "Export saved STEP": "Экспортировать сохранённый STEP",
+  "FOLDER_STEP_UNAVAILABLE": "В текущей ревизии нет доступной модели STEP.",
   "Saved views": "Сохранённые виды",
   "View name": "Название вида",
   "Save camera": "Сохранить камеру",

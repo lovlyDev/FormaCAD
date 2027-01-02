@@ -15,9 +15,9 @@ use crate::{
 };
 use std::{path::Path, sync::Arc};
 
-mod bundle_destination;
 mod draft;
-pub(crate) use bundle_destination::BundleDestination;
+mod export_destination;
+pub(crate) use export_destination::FolderExportDestination;
 
 /// The original Arc and view cannot be replaced independently after an await.
 /// Capturing this value confers no writer lease or permission approval.

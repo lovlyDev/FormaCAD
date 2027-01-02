@@ -12,6 +12,7 @@ pub mod conversion;
 pub mod core;
 mod export_destination;
 pub mod files;
+mod folder_step_export;
 pub mod iges;
 mod job;
 pub mod model_face_section;
@@ -154,6 +155,7 @@ pub fn run() {
             agents::session::plan_model,
             agents::session::cancel_task,
             cad::export_step,
+            folder_step_export::export_folder_step,
             files::export_mesh,
             artifacts::read_project_file,
             modeling::apply_program,

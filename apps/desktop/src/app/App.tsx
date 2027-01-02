@@ -66,6 +66,7 @@ import { isFolderWriteOpeningCurrent } from "../features/project-sources/folderW
 import { useFolderWriteAvailability } from "../features/project-sources/useFolderWriteAvailability";
 import { FolderWriteNotice } from "../features/project-sources/FolderWriteNotice";
 import { ExportProjectBundleControl } from "../features/project-bundle/ExportProjectBundleControl";
+import { FolderStepExport } from "../features/project-sources/FolderStepExport";
 import { exportFolderBundle } from "../features/project-bundle/folderBundle";
 import { ExportProjectBundleDialog } from "../features/project-bundle/ExportProjectBundleDialog";
 import { useProjectExportIntent } from "../features/project-sources/useProjectExportIntent";
@@ -990,6 +991,8 @@ export default function App() {
         {project && sourceBinding?.kind === "folder" ? (
           <>
             <span className="project-switch">{project.name}</span>
+            {native && !openingProject && <FolderStepExport project={project} opening={sourceBinding}
+              reportSaved={setNotice} reportError={setError} />}
             {native && !openingProject && (
               <ExportProjectBundleControl
                 key={sourceBinding.source.sourceId + ":" + sourceBinding.source.commitId}

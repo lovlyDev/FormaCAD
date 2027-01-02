@@ -33,7 +33,13 @@ for (const locale of ["en", "ru"] as const) {
                 case "list_projects": return { entries: [{ kind: "ready", rowKey: id, project: managed }], serializedProjectBytes: 1 };
                 case "read_project_snapshot": return managed;
                 case "create_project_folder": recent = true; return { status: "opened", source: selection() };
-                case "open_project_folder": return selection();
+                case "open_project_folder": return { ...selection(), project: {
+                  ...project, currentRevision: "r1",
+                  revisions: [{ id: "r1", parent: null, createdAt: project.createdAt, prompt: "", source: "part.STP",
+                    parameters: { kind: "box", width: 40, depth: 30, height: 20, thickness: 2, holeDiameter: 3, holes: 0 } }],
+                  files: [{ name: "part.STP", kind: "model", size: 12, sha256: "a".repeat(64) }],
+                } };
+                case "export_folder_step": return "E:/Exports/model.step";
                 case "list_recent_folders": return { items: recent ? [{ location: path, lastOpenedAtMs: 1, pinned: false }] : [], rememberRecent: true };
                 case "close_project_source": return true;
                 case "project_folder_write_availability": return { status: "readOnly", reason: "PROJECT_READ_ONLY" };
@@ -57,6 +63,8 @@ for (const locale of ["en", "ru"] as const) {
       await expect(page).toHaveURL(new RegExp(`#/folder/${id}$`));
       await expect(page.locator(".project-switch")).toContainText("Folder fixture");
       await expect(page.locator(".project-switch")).not.toContainText("Managed fixture");
+      const step = page.getByRole("button", { name: locale === "ru" ? "Экспортировать сохранённый STEP" : "Export saved STEP", exact: true });
+      await expect(step).toHaveCount(0);
       // The global export shortcut must retain the folder source even when a
       // managed project has the same ID. It must not open managed mesh export.
       await page.keyboard.press("Control+Shift+E");
@@ -103,6 +111,12 @@ for (const locale of ["en", "ru"] as const) {
       await expect(page).toHaveURL(new RegExp(`#/folder/${id}$`));
       await expect(page.locator(".project-switch")).toContainText("Folder fixture");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await step.focus();
+      await page.keyboard.press("Enter");
+      await expect.poll(async () => (await calls()).find(call => call.command === "export_folder_step")?.args).toEqual({
+        projectId: id, sourceId: "fixture-window:2:nonce", expectedCommitId: "b827854d-c993-4654-a124-ae00fd759251", locale,
+      });
+      expect((await calls()).filter(call => call.command === "export_step")).toEqual([]);
       expect((await calls()).filter(call => call.command === "open_project_folder").map(call => call.args))
         .toEqual([{ recentLocation: path }]);
       expect((await calls()).filter(call => call.command === "read_project_snapshot")).toEqual([]);
