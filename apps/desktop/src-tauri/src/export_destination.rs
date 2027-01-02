@@ -7,6 +7,19 @@ pub async fn save(
     locale: Option<String>,
     bytes: Vec<u8>,
 ) -> Result<Option<String>> {
+    let Some(path) = pick(app, name, ext, locale).await? else {
+        return Ok(None);
+    };
+    tokio::fs::write(&path, bytes).await?;
+    Ok(Some(path.display().to_string()))
+}
+
+pub(crate) async fn pick(
+    app: tauri::AppHandle,
+    name: String,
+    ext: String,
+    locale: Option<String>,
+) -> Result<Option<std::path::PathBuf>> {
     let destination = tokio::task::spawn_blocking(move || {
         app.dialog()
             .file()
@@ -41,6 +54,5 @@ pub async fn save(
     {
         return Err(AppError::Invalid("Unsafe export destination".into()));
     }
-    tokio::fs::write(&path, bytes).await?;
-    Ok(Some(path.display().to_string()))
+    Ok(Some(path))
 }

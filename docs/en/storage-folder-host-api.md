@@ -812,3 +812,11 @@ are never written to the bundle.
 Export checks each included attachment against the CADPACK import rules before
 replacing the destination. If a folder contains an unsupported attachment type,
 a full export reports the attachment error and preserves any existing bundle.
+
+## STEP export from a folder project
+
+On Windows and Linux x64/arm64, open a folder and select **Export saved STEP** beside the project name. The control appears for revisions with a .step or .stp source. Choose a STEP file outside the source folder. Cancel leaves the project and destination unchanged. Use the separate CADPACK action to include history.
+
+The export copies the entire saved model of the current revision without rebuilding or invoking a plugin. The native picker authorizes only this destination. A second reader can export without creating a revision or updating project export history. The export_folder_step command binds the window, source, project and expected commit. The host reads the verified snapshot attachment, stages a sibling file and rechecks the snapshot and destination directory before renaming. Closing the original session or changing the commit before the check prevents publication.
+
+To verify, open a folder with the same ID as a library project. Compare the exported SHA-256 with the folder revision’s STEP. Check rejection inside the project and preservation of an existing destination if the source closes during the dialog.

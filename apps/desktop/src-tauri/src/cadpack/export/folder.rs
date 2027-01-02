@@ -71,7 +71,7 @@ async fn export(
     use super::prepared::BundlePlan;
     use std::collections::HashMap;
 
-    let destination: crate::project_repository::window_sources::operation::BundleDestination =
+    let destination: crate::project_repository::window_sources::operation::FolderExportDestination =
         operation.bundle_destination(path)?;
     let snapshot = operation.into_read().await?;
     let history = snapshot
